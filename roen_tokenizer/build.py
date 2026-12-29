@@ -21,6 +21,9 @@ What is taken from where:
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from tokenizers import Regex, Tokenizer, decoders, models, normalizers, pre_tokenizers
 
 CEDILLA_TO_COMMA = {"\u015f": "\u0219", "\u015e": "\u0218", "\u0163": "\u021b", "\u0162": "\u021a"}
@@ -73,3 +76,38 @@ def build_tokenizer(pattern: str = "o200k") -> Tokenizer:
     ])
     tok.decoder = decoders.ByteLevel()
     return tok
+
+
+CHAT_TEMPLATE = (
+    "{% for message in messages %}"
+    "{{ '<|im_start|>' + message['role'] + '\\n' + message['content'] + '<|im_end|>' + '\\n' }}"
+    "{% endfor %}"
+    "{% if add_generation_prompt %}{{ '<|im_start|>assistant\\n' }}{% endif %}"
+)
+
+
+def write_hf_config(out_dir: Path, model_max_length: int = 4096) -> None:
+    """tokenizer_config.json + special_tokens_map.json so transformers loads the tokenizer
+    with BOS/EOS/PAD and a ChatML chat template. No BOS is added automatically."""
+    specials = special_tokens()
+    added = {
+        str(i): {"content": t, "lstrip": False, "normalized": False, "rstrip": False, "single_word": False, "special": True}
+        for i, t in enumerate(specials)
+    }
+    config = {
+        "tokenizer_class": "PreTrainedTokenizerFast",
+        "bos_token": "<|begin_of_text|>",
+        "eos_token": "<|end_of_text|>",
+        "pad_token": "<|pad|>",
+        "unk_token": None,
+        "add_bos_token": False,
+        "add_eos_token": False,
+        "clean_up_tokenization_spaces": False,
+        "model_max_length": model_max_length,
+        "chat_template": CHAT_TEMPLATE,
+        "added_tokens_decoder": added,
+    }
+    smap = {"bos_token": config["bos_token"], "eos_token": config["eos_token"], "pad_token": config["pad_token"],
+            "additional_special_tokens": [t for t in specials if t not in (config["bos_token"], config["eos_token"], config["pad_token"])]}
+    (out_dir / "tokenizer_config.json").write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (out_dir / "special_tokens_map.json").write_text(json.dumps(smap, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

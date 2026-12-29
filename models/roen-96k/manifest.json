@@ -4,8 +4,8 @@
   "ro_share": 0.7,
   "min_frequency": 2,
   "special_tokens": 128,
-  "ro_chars": 392000098,
-  "en_chars": 168001205,
+  "ro_chars": 392000191,
+  "en_chars": 168001249,
   "layout_docs": 20000,
-  "layout_chars": 12611148
+  "layout_chars": 12066771
 }

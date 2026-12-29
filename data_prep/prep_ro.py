@@ -1,43 +1,52 @@
 # File: data_prep/prep_ro.py
-"""Normalize FineWeb-2 Romanian text (NFC, cedilla -> comma-below) and drop any
-document sharing a 13-word shingle with rai's public curated held-out set."""
+"""Normalize Romanian text (NFC, cedilla -> comma-below) and drop every document that
+shares a 13-word shingle with rai's public curated held-out set (wiki, legal, books).
+
+    python -I data_prep/prep_ro.py --rai RAI_REPO --src data/fw2_ro.jsonl --out data/ro_train.jsonl
+"""
+
+from __future__ import annotations
+
+import argparse
 import json
 import re
-import sys
 import unicodedata
 from pathlib import Path
 
-RAI = Path(sys.argv[1])
-SRC = Path(sys.argv[2])
-DST = Path(sys.argv[3])
 N = 13
 WORD = re.compile(r"\w+", re.UNICODE)
-CED = str.maketrans({"ş": "ș", "Ş": "Ș", "ţ": "ț", "Ţ": "Ț"})
+CED = str.maketrans({"\u015f": "\u0219", "\u015e": "\u0218", "\u0163": "\u021b", "\u0162": "\u021a"})
 
 
 def norm(t: str) -> str:
     return unicodedata.normalize("NFC", t).translate(CED)
 
 
-def shingles(t: str):
+def shingles(t: str) -> set[str]:
     w = WORD.findall(t.lower())
-    return {hash(" ".join(w[i:i + N])) for i in range(len(w) - N + 1)}
+    return {" ".join(w[i:i + N]) for i in range(len(w) - N + 1)}
 
 
-held = set()
+ap = argparse.ArgumentParser()
+ap.add_argument("--rai", type=Path, required=True)
+ap.add_argument("--src", type=Path, required=True)
+ap.add_argument("--out", type=Path, required=True)
+args = ap.parse_args()
+
+held: set[str] = set()
 for d in ("wiki", "legal", "books"):
-    for line in (RAI / "eval" / "tokenizer" / f"{d}.jsonl").open(encoding="utf-8"):
-        held |= shingles(json.loads(line)["text"])
+    for line in (args.rai / "eval" / "tokenizer" / f"{d}.jsonl").open(encoding="utf-8"):
+        held |= shingles(norm(json.loads(line)["text"]))
 print("held-out shingles", len(held), flush=True)
 
 kept = dropped = chars = 0
-with SRC.open(encoding="utf-8") as fi, DST.open("w", encoding="utf-8") as fo:
+with args.src.open(encoding="utf-8") as fi, args.out.open("w", encoding="utf-8") as fo:
     for line in fi:
         t = norm(json.loads(line)["text"])
-        if held & shingles(t):
+        if not t or not held.isdisjoint(shingles(t)):
             dropped += 1
             continue
-        fo.write(t.replace("\n", "\\n") + "\n")
+        fo.write(json.dumps({"text": t}, ensure_ascii=False) + "\n")
         kept += 1
         chars += len(t)
 print(f"kept {kept} dropped {dropped} chars {chars}")

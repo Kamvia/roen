@@ -2,7 +2,7 @@
 """Benchmark tokenizer.json files on rai's curated Romanian held-out set and on a
 disjoint English held-out sample; rai candidates come from its gate report.
 
-    python -I roen_tokenizer/bench.py [--json OUT.json] RAI_REPO EN_HELDOUT.txt name=path.json ...
+    python -I roen_tokenizer/bench.py [--json OUT.json] RAI_REPO data/en_heldout.jsonl name=path/tokenizer.json ...
 """
 
 from __future__ import annotations
@@ -27,12 +27,13 @@ PROBES = ["ȘTEFAN CEL MARE", "s-a dus într-o zi să-și ia", "Şi ţara", "res
 
 ro = {d: [json.loads(l)["text"] for l in (RAI / "eval" / "tokenizer" / f"{d}.jsonl").open(encoding="utf-8")] for d in DOMAINS}
 ro_words = sum(len(WORD.findall(t)) for d in DOMAINS for t in ro[d])
-en, n = [], 0
+en: list[str] = []
+en_chars = 0
 for line in EN.open(encoding="utf-8"):
-    t = line.rstrip("\n").replace("\\n", "\n")
+    t = json.loads(line)["text"]
     en.append(t)
-    n += len(t)
-    if n >= EN_CHARS:
+    en_chars += len(t)
+    if en_chars >= EN_CHARS:
         break
 en_words = sum(len(WORD.findall(t)) for t in en)
 
@@ -70,7 +71,7 @@ print("\nro tpw: tokens per word on rai curated (wiki+books+legal); wiki/books/l
 
 if JSON_OUT is not None:
     JSON_OUT.write_text(json.dumps({
-        "ro_words": ro_words, "en_words": en_words, "en_chars": n, "probes": PROBES,
+        "ro_words": ro_words, "en_words": en_words, "en_chars": en_chars, "probes": PROBES,
         "rows": [{"name": r[0], "vocab": r[1], "ro_tokens_per_word": round(r[2], 4), "ro_tokens": r[3],
                   "ro_chars_per_token": {d: round(sum(len(t) for t in ro[d]) / r[3][d], 3) for d in DOMAINS},
                   "en_tokens_per_word": None if r[4] is None else round(r[4], 4),

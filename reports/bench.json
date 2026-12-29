@@ -1,7 +1,7 @@
 {
  "ro_words": 1633710,
- "en_words": 1656422,
- "en_chars": 10021478,
+ "en_words": 1656424,
+ "en_chars": 10021481,
  "probes": [
   "ȘTEFAN CEL MARE",
   "s-a dus într-o zi să-și ia",
@@ -31,18 +31,18 @@
   {
    "name": "roen-128k",
    "vocab": 128000,
-   "ro_tokens_per_word": 1.5894,
+   "ro_tokens_per_word": 1.5888,
    "ro_tokens": {
-    "wiki": 1269428,
-    "books": 486080,
-    "legal": 841054
+    "wiki": 1268916,
+    "books": 485995,
+    "legal": 840759
    },
    "ro_chars_per_token": {
-    "wiki": 3.956,
-    "books": 4.134,
-    "legal": 4.846
+    "wiki": 3.957,
+    "books": 4.135,
+    "legal": 4.848
    },
-   "en_tokens_per_word": 1.306,
+   "en_tokens_per_word": 1.3059,
    "lossy_docs_of_300": 0,
    "probe_tokens": [
     4,
@@ -73,18 +73,18 @@
   {
    "name": "roen-96k",
    "vocab": 96000,
-   "ro_tokens_per_word": 1.6238,
+   "ro_tokens_per_word": 1.6239,
    "ro_tokens": {
-    "wiki": 1299907,
-    "books": 496000,
-    "legal": 856935
+    "wiki": 1300044,
+    "books": 495922,
+    "legal": 857072
    },
    "ro_chars_per_token": {
     "wiki": 3.863,
     "books": 4.052,
     "legal": 4.756
    },
-   "en_tokens_per_word": 1.3295,
+   "en_tokens_per_word": 1.3293,
    "lossy_docs_of_300": 0,
    "probe_tokens": [
     4,
@@ -139,16 +139,16 @@
   {
    "name": "roen-64k",
    "vocab": 64000,
-   "ro_tokens_per_word": 1.687,
+   "ro_tokens_per_word": 1.6871,
    "ro_tokens": {
-    "wiki": 1351874,
-    "books": 513311,
-    "legal": 890930
+    "wiki": 1351746,
+    "books": 513187,
+    "legal": 891248
    },
    "ro_chars_per_token": {
     "wiki": 3.715,
-    "books": 3.915,
-    "legal": 4.575
+    "books": 3.916,
+    "legal": 4.573
    },
    "en_tokens_per_word": 1.3701,
    "lossy_docs_of_300": 0,

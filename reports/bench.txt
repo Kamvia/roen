@@ -1,6 +1,6 @@
 tokenizer                    vocab  ro tpw   wiki  books  legal  en tpw lossy  probes ȘTEFAN CEL MARE | s-a dus într-o zi să-și ia | Şi ţara | responsabilitatea | getUserName(id)
 rai 128k-ro70 *             128000   1.588   3.94   4.12   4.89                
-roen-128k                   128000   1.589   3.96   4.13   4.85   1.306     0  [4, 9, 2, 2, 6]
+roen-128k                   128000   1.589   3.96   4.14   4.85   1.306     0  [4, 9, 2, 2, 6]
 rai 96k-ro70 *               96000   1.624   3.85   4.03   4.80                
 roen-96k                     96000   1.624   3.86   4.05   4.76   1.329     0  [4, 9, 2, 2, 6]
 salamandra-swap-54k         246021   1.627   3.88   3.97   4.76   1.418     0  [5, 9, 2, 1, 6]
