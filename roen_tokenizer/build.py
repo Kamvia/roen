@@ -49,6 +49,9 @@ PATTERNS = {
         r"|\s+"
     ),
 }
+# Same as "o200k" but numbers split into groups of up to three digits (GPT-4o / Llama 3 style):
+# fewer tokens on numeric text, less regular arithmetic.
+PATTERNS["o200k-d3"] = PATTERNS["o200k"].replace(r"|\p{N}|", r"|\p{N}{1,3}|", 1)
 
 NAMED_SPECIAL_TOKENS = [
     "<|begin_of_text|>", "<|end_of_text|>", "<|pad|>",
@@ -65,11 +68,24 @@ def special_tokens() -> list[str]:
     return NAMED_SPECIAL_TOKENS + [f"<|reserved_{i}|>" for i in range(N_SPECIAL - len(NAMED_SPECIAL_TOKENS))]
 
 
-def build_tokenizer(pattern: str = "o200k") -> Tokenizer:
-    """An untrained tokenizer with the normalizer and pre-tokenizer described above."""
+NORMALIZERS = ("ro", "nfc", "none")
+
+
+def build_tokenizer(pattern: str = "o200k", normalizer: str = "ro") -> Tokenizer:
+    """An untrained tokenizer with the normalizer and pre-tokenizer described above.
+
+    normalizer: "ro"   NFC + cedilla -> comma-below (Romanian; changes Turkish/Azerbaijani s-cedilla too)
+                "nfc"  NFC only
+                "none" no normalization: every input string round-trips byte for byte
+    """
+    if normalizer not in NORMALIZERS:
+        raise ValueError(f"normalizer must be one of {NORMALIZERS}")
     tok = Tokenizer(models.BPE(byte_fallback=False))
-    one_round = [normalizers.NFC()] + [normalizers.Replace(a, b) for a, b in CEDILLA_TO_COMMA.items()]
-    tok.normalizer = normalizers.Sequence(one_round * 2)
+    if normalizer == "ro":
+        one_round = [normalizers.NFC()] + [normalizers.Replace(a, b) for a, b in CEDILLA_TO_COMMA.items()]
+        tok.normalizer = normalizers.Sequence(one_round * 2)
+    elif normalizer == "nfc":
+        tok.normalizer = normalizers.NFC()
     tok.pre_tokenizer = pre_tokenizers.Sequence([
         pre_tokenizers.Split(Regex(PATTERNS[pattern]), behavior="isolated"),
         pre_tokenizers.ByteLevel(add_prefix_space=False, use_regex=False),

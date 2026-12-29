@@ -36,6 +36,9 @@ BASELINES: dict[str, str] = {
     "olmo2": "allenai/OLMo-2-1124-7B",
     "qwen3": "Qwen/Qwen3-8B",
     "baguettotron": "PleIAs/Baguettotron",
+    "gpt2": "openai-community/gpt2",
+    "superbpe-200k": "UW/OLMo2-8B-SuperBPE-t180k",
+    "cl100k-olmo2": "allenai/OLMo-2-1124-7B",
 }
 
 

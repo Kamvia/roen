@@ -39,15 +39,22 @@ def check(model_dir: Path) -> list[str]:
     for s in SAMPLES:
         if tok.decode(tok.encode(s, add_special_tokens=False).ids) != s:
             errors.append(f"round-trip failed: {s!r}")
+    normalizer = manifest.get("normalizer", "ro")
     ced = "Şi ţara, ŞTEFAN, ŢARA"
     want = "Și țara, ȘTEFAN, ȚARA"
-    if tok.decode(tok.encode(ced, add_special_tokens=False).ids) != want:
-        errors.append("cedilla input not mapped to comma-below")
-    if tok.encode(ced, add_special_tokens=False).ids != tok.encode(want, add_special_tokens=False).ids:
-        errors.append("cedilla and comma-below inputs give different IDs")
+    if normalizer == "ro":
+        if tok.decode(tok.encode(ced, add_special_tokens=False).ids) != want:
+            errors.append("cedilla input not mapped to comma-below")
+        if tok.encode(ced, add_special_tokens=False).ids != tok.encode(want, add_special_tokens=False).ids:
+            errors.append("cedilla and comma-below inputs give different IDs")
+    if normalizer == "none":
+        for raw in (ced, "Densuşianu, Türkçe şehir", "Cafe\u0301 vs Caf\u00e9 (NFD vs NFC)"):
+            if tok.decode(tok.encode(raw, add_special_tokens=False).ids) != raw:
+                errors.append(f"byte-exact round-trip failed: {raw!r}")
     digits = tok.encode("1234567", add_special_tokens=False).tokens
-    if digits != list("1234567"):
-        errors.append(f"digits not split one per token: {digits}")
+    expected = ["123", "456", "7"] if manifest.get("pattern") == "o200k-d3" else list("1234567")
+    if digits != expected:
+        errors.append(f"digit split {digits}, expected {expected}")
     run = tok.encode("a" + " " * 16 + "b", add_special_tokens=False).ids
     if len(run) > 4:
         errors.append(f"16-space run costs {len(run)} tokens")

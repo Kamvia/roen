@@ -22,7 +22,7 @@ from pathlib import Path
 from tokenizers import pre_tokenizers, trainers
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build import N_SPECIAL, PATTERNS, build_tokenizer, special_tokens, write_hf_config  # noqa: E402
+from build import N_SPECIAL, NORMALIZERS, PATTERNS, build_tokenizer, special_tokens, write_hf_config  # noqa: E402
 from mix import interleave, leftovers, load_mix, summary  # noqa: E402
 
 
@@ -75,6 +75,8 @@ def main() -> None:
     ap.add_argument("--mix", type=Path, required=True, help="training-mix TOML file")
     ap.add_argument("--vocab-size", type=int, required=True)
     ap.add_argument("--pattern", choices=sorted(PATTERNS), default="o200k")
+    ap.add_argument("--normalizer", choices=NORMALIZERS, default="ro",
+                    help="ro: NFC + cedilla mapping (Romanian); nfc; none: byte-exact round-trip")
     ap.add_argument("--min-frequency", type=int, default=2)
     ap.add_argument("--max-chars", type=int, default=None, help="override [mix] max_chars")
     ap.add_argument("--out", type=Path, required=True)
@@ -85,7 +87,7 @@ def main() -> None:
         sys.exit(f"error: mix file not found: {args.mix}")
     mix = load_mix(args.mix, args.max_chars)
 
-    tok = build_tokenizer(args.pattern)
+    tok = build_tokenizer(args.pattern, args.normalizer)
     trainer = trainers.BpeTrainer(
         vocab_size=args.vocab_size,
         min_frequency=args.min_frequency,
@@ -108,7 +110,8 @@ def main() -> None:
     tok.save(str(args.out / "tokenizer.json"))
     write_hf_config(args.out)
     shutil.copyfile(args.mix, args.out / "mix.toml")
-    manifest = {"vocab_size": tok.get_vocab_size(), "pattern": args.pattern, "min_frequency": args.min_frequency,
+    manifest = {"vocab_size": tok.get_vocab_size(), "pattern": args.pattern, "normalizer": args.normalizer,
+                "min_frequency": args.min_frequency,
                 "special_tokens": N_SPECIAL, "layout_docs": stats.get("layout_docs", 0),
                 "layout_chars": stats.get("layout_chars", 0), **summary(mix)}
     (args.out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

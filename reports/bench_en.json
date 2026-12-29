@@ -1,0 +1,510 @@
+{
+ "sets": {
+  "web": {
+   "chars": 10001201,
+   "words": 1729239,
+   "docs": 3268
+  },
+  "edu": {
+   "chars": 10021481,
+   "words": 1656424,
+   "docs": 2012
+  },
+  "wiki": {
+   "chars": 10034644,
+   "words": 1599859,
+   "docs": 365
+  },
+  "books": {
+   "chars": 10039444,
+   "words": 1779423,
+   "docs": 26
+  },
+  "chat": {
+   "chars": 5001105,
+   "words": 835273,
+   "docs": 5748
+  },
+  "code": {
+   "chars": 5005751,
+   "words": 530538,
+   "docs": 463
+  },
+  "math": {
+   "chars": 5005488,
+   "words": 894953,
+   "docs": 1012
+  }
+ },
+ "prose_sets": [
+  "web",
+  "edu",
+  "wiki",
+  "books",
+  "chat"
+ ],
+ "rows": [
+  {
+   "name": "superbpe-200k",
+   "vocab": 200005,
+   "tokens": {
+    "web": 1623319,
+    "edu": 1559314,
+    "wiki": 1654480,
+    "books": 1822811,
+    "chat": 746336,
+    "code": 1224983,
+    "math": 1141537
+   },
+   "chars_per_token": {
+    "web": 6.161,
+    "edu": 6.427,
+    "wiki": 6.065,
+    "books": 5.508,
+    "chat": 6.701,
+    "code": 4.086,
+    "math": 4.385
+   },
+   "tokens_per_word": {
+    "web": 0.9387,
+    "edu": 0.9414,
+    "wiki": 1.0341,
+    "books": 1.0244,
+    "chat": 0.8935
+   },
+   "overall_chars_per_token": 5.639,
+   "geomean_chars_per_token": 5.533,
+   "lossy_docs": 0,
+   "checked_docs": 350
+  },
+  {
+   "name": "en-200k",
+   "vocab": 200000,
+   "tokens": {
+    "web": 2103040,
+    "edu": 2024279,
+    "wiki": 2064542,
+    "books": 2326936,
+    "chat": 976365,
+    "code": 1183506,
+    "math": 1320753
+   },
+   "chars_per_token": {
+    "web": 4.756,
+    "edu": 4.951,
+    "wiki": 4.86,
+    "books": 4.314,
+    "chat": 5.122,
+    "code": 4.23,
+    "math": 3.79
+   },
+   "tokens_per_word": {
+    "web": 1.2162,
+    "edu": 1.2221,
+    "wiki": 1.2905,
+    "books": 1.3077,
+    "chat": 1.1689
+   },
+   "overall_chars_per_token": 4.593,
+   "geomean_chars_per_token": 4.553,
+   "lossy_docs": 0,
+   "checked_docs": 350
+  },
+  {
+   "name": "en-128k",
+   "vocab": 128000,
+   "tokens": {
+    "web": 2128538,
+    "edu": 2049769,
+    "wiki": 2102752,
+    "books": 2365282,
+    "chat": 985471,
+    "code": 1200669,
+    "math": 1333991
+   },
+   "chars_per_token": {
+    "web": 4.699,
+    "edu": 4.889,
+    "wiki": 4.772,
+    "books": 4.245,
+    "chat": 5.075,
+    "code": 4.169,
+    "math": 3.752
+   },
+   "tokens_per_word": {
+    "web": 1.2309,
+    "edu": 1.2375,
+    "wiki": 1.3143,
+    "books": 1.3292,
+    "chat": 1.1798
+   },
+   "overall_chars_per_token": 4.53,
+   "geomean_chars_per_token": 4.493,
+   "lossy_docs": 0,
+   "checked_docs": 350
+  },
+  {
+   "name": "minimax-m2",
+   "vocab": 200054,
+   "tokens": {
+    "web": 2155303,
+    "edu": 2076406,
+    "wiki": 2137995,
+    "books": 2394086,
+    "chat": 996146,
+    "code": 1238647,
+    "math": 1352195
+   },
+   "chars_per_token": {
+    "web": 4.64,
+    "edu": 4.826,
+    "wiki": 4.693,
+    "books": 4.193,
+    "chat": 5.02,
+    "code": 4.041,
+    "math": 3.702
+   },
+   "tokens_per_word": {
+    "web": 1.2464,
+    "edu": 1.2535,
+    "wiki": 1.3364,
+    "books": 1.3454,
+    "chat": 1.1926
+   },
+   "overall_chars_per_token": 4.462,
+   "geomean_chars_per_token": 4.423,
+   "lossy_docs": 0,
+   "checked_docs": 350
+  },
+  {
+   "name": "gpt-oss",
+   "vocab": 200019,
+   "tokens": {
+    "web": 2172197,
+    "edu": 2111301,
+    "wiki": 2187219,
+    "books": 2434332,
+    "chat": 1004254,
+    "code": 1217691,
+    "math": 1380155
+   },
+   "chars_per_token": {
+    "web": 4.604,
+    "edu": 4.747,
+    "wiki": 4.588,
+    "books": 4.124,
+    "chat": 4.98,
+    "code": 4.111,
+    "math": 3.627
+   },
+   "tokens_per_word": {
+    "web": 1.2562,
+    "edu": 1.2746,
+    "wiki": 1.3671,
+    "books": 1.368,
+    "chat": 1.2023
+   },
+   "overall_chars_per_token": 4.406,
+   "geomean_chars_per_token": 4.375,
+   "lossy_docs": 0,
+   "checked_docs": 350
+  },
+  {
+   "name": "en-128k-d1",
+   "vocab": 128000,
+   "tokens": {
+    "web": 2178474,
+    "edu": 2100935,
+    "wiki": 2186011,
+    "books": 2380260,
+    "chat": 1000884,
+    "code": 1218562,
+    "math": 1427335
+   },
+   "chars_per_token": {
+    "web": 4.591,
+    "edu": 4.77,
+    "wiki": 4.59,
+    "books": 4.218,
+    "chat": 4.997,
+    "code": 4.108,
+    "math": 3.507
+   },
+   "tokens_per_word": {
+    "web": 1.2598,
+    "edu": 1.2684,
+    "wiki": 1.3664,
+    "books": 1.3377,
+    "chat": 1.1983
+   },
+   "overall_chars_per_token": 4.411,
+   "geomean_chars_per_token": 4.372,
+   "lossy_docs": 0,
+   "checked_docs": 350
+  },
+  {
+   "name": "llama3",
+   "vocab": 128256,
+   "tokens": {
+    "web": 2196649,
+    "edu": 2133298,
+    "wiki": 2212299,
+    "books": 2464718,
+    "chat": 1014163,
+    "code": 1206229,
+    "math": 1388505
+   },
+   "chars_per_token": {
+    "web": 4.553,
+    "edu": 4.698,
+    "wiki": 4.536,
+    "books": 4.073,
+    "chat": 4.931,
+    "code": 4.15,
+    "math": 3.605
+   },
+   "tokens_per_word": {
+    "web": 1.2703,
+    "edu": 1.2879,
+    "wiki": 1.3828,
+    "books": 1.3851,
+    "chat": 1.2142
+   },
+   "overall_chars_per_token": 4.368,
+   "geomean_chars_per_token": 4.343,
+   "lossy_docs": 0,
+   "checked_docs": 350
+  },
+  {
+   "name": "cl100k-olmo2",
+   "vocab": 100278,
+   "tokens": {
+    "web": 2198203,
+    "edu": 2134328,
+    "wiki": 2215389,
+    "books": 2465538,
+    "chat": 1014488,
+    "code": 1206449,
+    "math": 1394239
+   },
+   "chars_per_token": {
+    "web": 4.55,
+    "edu": 4.695,
+    "wiki": 4.53,
+    "books": 4.072,
+    "chat": 4.93,
+    "code": 4.149,
+    "math": 3.59
+   },
+   "tokens_per_word": {
+    "web": 1.2712,
+    "edu": 1.2885,
+    "wiki": 1.3847,
+    "books": 1.3856,
+    "chat": 1.2146
+   },
+   "overall_chars_per_token": 4.364,
+   "geomean_chars_per_token": 4.339,
+   "lossy_docs": 0,
+   "checked_docs": 350
+  },
+  {
+   "name": "glm-4.5",
+   "vocab": 151365,
+   "tokens": {
+    "web": 2199996,
+    "edu": 2136979,
+    "wiki": 2220077,
+    "books": 2462658,
+    "chat": 1015009,
+    "code": 1208185,
+    "math": 1403659
+   },
+   "chars_per_token": {
+    "web": 4.546,
+    "edu": 4.69,
+    "wiki": 4.52,
+    "books": 4.077,
+    "chat": 4.927,
+    "code": 4.143,
+    "math": 3.566
+   },
+   "tokens_per_word": {
+    "web": 1.2722,
+    "edu": 1.2901,
+    "wiki": 1.3877,
+    "books": 1.384,
+    "chat": 1.2152
+   },
+   "overall_chars_per_token": 4.358,
+   "geomean_chars_per_token": 4.331,
+   "lossy_docs": 0,
+   "checked_docs": 350
+  },
+  {
+   "name": "deepseek-v3",
+   "vocab": 128815,
+   "tokens": {
+    "web": 2212738,
+    "edu": 2116674,
+    "wiki": 2176854,
+    "books": 2453257,
+    "chat": 1016818,
+    "code": 1304672,
+    "math": 1364889
+   },
+   "chars_per_token": {
+    "web": 4.52,
+    "edu": 4.735,
+    "wiki": 4.61,
+    "books": 4.092,
+    "chat": 4.918,
+    "code": 3.837,
+    "math": 3.667
+   },
+   "tokens_per_word": {
+    "web": 1.2796,
+    "edu": 1.2779,
+    "wiki": 1.3607,
+    "books": 1.3787,
+    "chat": 1.2173
+   },
+   "overall_chars_per_token": 4.358,
+   "geomean_chars_per_token": 4.317,
+   "lossy_docs": 0,
+   "checked_docs": 350
+  },
+  {
+   "name": "qwen3",
+   "vocab": 151669,
+   "tokens": {
+    "web": 2247711,
+    "edu": 2185592,
+    "wiki": 2298365,
+    "books": 2481205,
+    "chat": 1029983,
+    "code": 1224943,
+    "math": 1483749
+   },
+   "chars_per_token": {
+    "web": 4.45,
+    "edu": 4.585,
+    "wiki": 4.366,
+    "books": 4.046,
+    "chat": 4.856,
+    "code": 4.087,
+    "math": 3.374
+   },
+   "tokens_per_word": {
+    "web": 1.2998,
+    "edu": 1.3195,
+    "wiki": 1.4366,
+    "books": 1.3944,
+    "chat": 1.2331
+   },
+   "overall_chars_per_token": 4.255,
+   "geomean_chars_per_token": 4.227,
+   "lossy_docs": 0,
+   "checked_docs": 350
+  },
+  {
+   "name": "mistral-tekken",
+   "vocab": 131072,
+   "tokens": {
+    "web": 2287683,
+    "edu": 2196258,
+    "wiki": 2294765,
+    "books": 2503220,
+    "chat": 1048076,
+    "code": 1308448,
+    "math": 1484320
+   },
+   "chars_per_token": {
+    "web": 4.372,
+    "edu": 4.563,
+    "wiki": 4.373,
+    "books": 4.011,
+    "chat": 4.772,
+    "code": 3.826,
+    "math": 3.372
+   },
+   "tokens_per_word": {
+    "web": 1.3229,
+    "edu": 1.3259,
+    "wiki": 1.4344,
+    "books": 1.4068,
+    "chat": 1.2548
+   },
+   "overall_chars_per_token": 4.2,
+   "geomean_chars_per_token": 4.159,
+   "lossy_docs": 0,
+   "checked_docs": 350
+  },
+  {
+   "name": "qwen3.5",
+   "vocab": 248066,
+   "tokens": {
+    "web": 2275280,
+    "edu": 2207191,
+    "wiki": 2311386,
+    "books": 2519682,
+    "chat": 1040160,
+    "code": 1304450,
+    "math": 1506610
+   },
+   "chars_per_token": {
+    "web": 4.396,
+    "edu": 4.54,
+    "wiki": 4.341,
+    "books": 3.984,
+    "chat": 4.808,
+    "code": 3.837,
+    "math": 3.322
+   },
+   "tokens_per_word": {
+    "web": 1.3158,
+    "edu": 1.3325,
+    "wiki": 1.4447,
+    "books": 1.416,
+    "chat": 1.2453
+   },
+   "overall_chars_per_token": 4.186,
+   "geomean_chars_per_token": 4.149,
+   "lossy_docs": 0,
+   "checked_docs": 350
+  },
+  {
+   "name": "gpt2",
+   "vocab": 50257,
+   "tokens": {
+    "web": 2272784,
+    "edu": 2175353,
+    "wiki": 2242082,
+    "books": 2624983,
+    "chat": 1045546,
+    "code": 2221540,
+    "math": 1492563
+   },
+   "chars_per_token": {
+    "web": 4.4,
+    "edu": 4.607,
+    "wiki": 4.476,
+    "books": 3.825,
+    "chat": 4.783,
+    "code": 2.253,
+    "math": 3.354
+   },
+   "tokens_per_word": {
+    "web": 1.3143,
+    "edu": 1.3133,
+    "wiki": 1.4014,
+    "books": 1.4752,
+    "chat": 1.2517
+   },
+   "overall_chars_per_token": 3.915,
+   "geomean_chars_per_token": 3.85,
+   "lossy_docs": 0,
+   "checked_docs": 350
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+# File: mixes/en.toml
+# English with code and maths: general web, educational web, Python, maths.
+
+[mix]
+max_chars = 600_000_000
+layout_docs = 20000
+on_exhausted = "stop"
+
+[[source]]
+name = "en-web"
+path = "data/web_train.jsonl"        # fetch_hf.py, FineWeb sample-10BT, --skip-chars 11000000
+share = 0.5
+layout = true
+
+[[source]]
+name = "en-edu"
+path = "data/en_train.jsonl"         # fetch_en.py --skip-chars 61000000
+share = 0.25
+layout = true
+
+[[source]]
+name = "code"
+path = "data/code_train_en.jsonl"    # fetch_hf.py, codeparrot-clean shards 1 (--skip-chars 6000000) and 2
+share = 0.15
+
+[[source]]
+name = "math"
+path = "data/math_train_en.jsonl"    # fetch_hf.py, FineMath 4+ shards 0 (--skip-chars 6000000) and 1
+share = 0.10

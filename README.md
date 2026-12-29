@@ -1,6 +1,6 @@
 # roen
 
-**Byte-level BPE tokenizers for Romanian and English**, with optional code and maths, trained on CPU from a configurable data mix.
+**Byte-level BPE tokenizers for Romanian + English and for English**, with optional code and maths, trained on CPU from a configurable data mix.
 
 On Romanian, roen matches or beats the best published Romanian tokenizers at the same vocabulary size. It uses 23% fewer tokens than GPT-OSS and 32% fewer than Llama 3, and stays within 3% of them on English (2.7% behind GPT-OSS, 1.6% behind Llama 3).
 
@@ -24,6 +24,14 @@ On Romanian, roen matches or beats the best published Romanian tokenizers at the
 | [`roen-128k`](models/roen-128k) | 128,000 | ro 70% / en 30% | Text-only models |
 | [`roen-96k`](models/roen-96k) | 96,000 | ro 70% / en 30% | Text-only, smaller embedding |
 | [`roen-64k`](models/roen-64k) | 64,000 | ro 70% / en 30% | Small models (embedding-bound) |
+
+English-only models (web 50% / educational 25% / code 15% / maths 10%, no normalization, byte-exact round-trip):
+
+| Model | Vocab | Numbers | Use it for |
+|---|---:|---|---|
+| [`en-200k`](models/en-200k) | 200,000 | groups of up to 3 digits | Best compression; large English models |
+| [`en-128k`](models/en-128k) | 128,000 | groups of up to 3 digits | **Recommended** English tokenizer |
+| [`en-128k-d1`](models/en-128k-d1) | 128,000 | one digit per token | Models that need regular arithmetic |
 
 Each model folder contains `tokenizer.json`, `tokenizer_config.json`, `special_tokens_map.json`, the `mix.toml` it was trained on, and a `manifest.json` with the actual per-source shares.
 
@@ -89,6 +97,33 @@ rai rows come from rai's published gate report, where English, code and maths we
 - Neurograf, trained on Romanian only, is the strongest at its size on Romanian prose (wiki 3.90). Its legal score drops because it has no whitespace-run tokens and the legal annexes are space-aligned tables.
 - The code held-out set comes from the same source as the code training data (disjoint documents), so code numbers are probably slightly optimistic compared with code in general.
 
+## English benchmark
+
+Seven held-out sets, 5–10M characters each, none used in training: FineWeb (web), FineWeb-Edu, English Wikipedia, PG-19 books, UltraChat prompts, Python (codeparrot-clean) and maths (FineMath). Characters per token, higher is better; geomean is the geometric mean across sets.
+
+| Tokenizer | Vocab | web | edu | wiki | books | chat | code | maths | geomean |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **en-200k** | 200k | **4.76** | **4.95** | **4.86** | **4.31** | **5.12** | **4.23** | **3.79** | **4.553** |
+| **en-128k** | 128k | 4.70 | 4.89 | 4.77 | 4.25 | 5.08 | 4.17 | 3.75 | 4.493 |
+| MiniMax-M2 | 200k | 4.64 | 4.83 | 4.69 | 4.19 | 5.02 | 4.04 | 3.70 | 4.423 |
+| GPT-OSS (`o200k`) | 200k | 4.60 | 4.75 | 4.59 | 4.12 | 4.98 | 4.11 | 3.63 | 4.375 |
+| **en-128k-d1** | 128k | 4.59 | 4.77 | 4.59 | 4.22 | 5.00 | 4.11 | 3.51 | 4.372 |
+| Llama 3 | 128k | 4.55 | 4.70 | 4.54 | 4.07 | 4.93 | 4.15 | 3.61 | 4.343 |
+| `cl100k` (OLMo 2, Phi-4) | 100k | 4.55 | 4.70 | 4.53 | 4.07 | 4.93 | 4.15 | 3.59 | 4.339 |
+| DeepSeek-V3 | 129k | 4.52 | 4.74 | 4.61 | 4.09 | 4.92 | 3.84 | 3.67 | 4.317 |
+| Qwen3 | 152k | 4.45 | 4.59 | 4.37 | 4.05 | 4.86 | 4.09 | 3.37 | 4.227 |
+| Mistral Tekken | 131k | 4.37 | 4.56 | 4.37 | 4.01 | 4.77 | 3.83 | 3.37 | 4.159 |
+| GPT-2 | 50k | 4.40 | 4.61 | 4.48 | 3.83 | 4.78 | 2.25 | 3.35 | 3.850 |
+| SuperBPE (research) | 200k | 6.16 | 6.43 | 6.07 | 5.51 | 6.70 | 4.09 | 4.39 | 5.533 |
+
+- `en-200k` uses 3.9% fewer tokens than GPT-OSS at the same vocabulary size, and 2.9% fewer than MiniMax-M2. `en-128k` beats GPT-OSS with 64% of its vocabulary, and uses 3.3% fewer tokens than Llama 3 at the same size.
+- Web, edu, code and maths come from the same sources as the training data (disjoint documents), which favours roen. Wikipedia, books and chat do not, and roen still leads there: against GPT-OSS, `en-128k` uses 3.9% fewer tokens on Wikipedia, 2.9% fewer on books and 1.9% fewer on chat.
+- Grouping digits in threes accounts for about 3% of the gain over `en-128k-d1`.
+- SuperBPE is a different kind of tokenizer: its tokens can span several words (`ĠgoingĠtoĠthe`). It compresses far better but changes what a token means, so it is listed for reference, not as a like-for-like competitor.
+- Code is Python only. Every tokenizer round-trips every checked document exactly.
+
+Full results: [`reports/bench_en.txt`](reports/bench_en.txt), [`reports/bench_en.json`](reports/bench_en.json).
+
 ## Design
 
 Each choice fixes a weakness measured in other tokenizers:
@@ -96,7 +131,7 @@ Each choice fixes a weakness measured in other tokenizers:
 | Choice | Why |
 |---|---|
 | Byte-level BPE, no character-coverage cut-off | SentencePiece with `character_coverage=0.9995` can drop rare capitals (`Ș Ț Ă Â`) to byte fallback |
-| NFC + cedilla → comma-below inside the tokenizer | Old-style `ş ţ` input is common; mapping only in the data pipeline leaves it fragmented at inference |
+| NFC + cedilla → comma-below inside the tokenizer (`roen-*` only) | Old-style `ş ţ` input is common in Romanian; mapping only in the data pipeline leaves it fragmented at inference. English models use no normalization (`--normalizer none`), since the mapping would also change Turkish `ş` |
 | Case-aware pre-tokenizer (GPT-OSS `o200k` style) | Clean splits for ALL-CAPS text, CamelCase identifiers and English contractions |
 | One punctuation mark may attach to letters | Romanian clitics (`-a`, `-o`, `-și`, `-un`) become tokens instead of three pieces |
 | One digit per token | Consistent number handling for arithmetic |
@@ -153,8 +188,11 @@ Shares must sum to 1. Documents are interleaved so the running mix always matche
 
 ```bash
 python -I roen_tokenizer/train.py --mix mixes/ro-en-code-math.toml --vocab-size 128000 --out models/my-128k
+python -I roen_tokenizer/train.py --mix mixes/en.toml --vocab-size 128000 --pattern o200k-d3 --normalizer none --out models/my-en-128k
 python -I tests/check_models.py
 ```
+
+`--pattern` selects number splitting (`o200k`: one digit per token; `o200k-d3`: groups of up to three). `--normalizer` is `ro` (NFC + cedilla mapping), `nfc` or `none`.
 
 Run from the repository root so relative data paths in mix files resolve. `check_models.py` verifies, for every model, the special-token IDs, exact round-trip (Romanian, English, code, tables, emoji, CJK), cedilla mapping, one-digit splitting and whitespace-run cost.
 
@@ -170,6 +208,13 @@ python -I roen_tokenizer/bench.py --rai /path/to/rai --en data/en_heldout.jsonl 
 
 `fetch_baselines.py` downloads the public comparison tokenizers from their official, ungated repositories.
 
+For any other set of held-out files, `bench_sets.py` reports characters per token per set and the geometric mean:
+
+```bash
+python -I roen_tokenizer/bench_sets.py --set wiki=data/wiki_en_heldout.jsonl --set code=data/code_heldout.jsonl \
+    --prose wiki --json reports/bench_en.json mine=models/en-128k/tokenizer.json gpt-oss=data/baselines/gpt-oss.json
+```
+
 ## Repository layout
 
 ```
@@ -177,7 +222,8 @@ roen_tokenizer/
   build.py           normalizer, pre-tokenizer patterns, special tokens, transformers config
   mix.py             mix-file loading, validation and interleaving
   train.py           training from a mix file
-  bench.py           benchmark
+  bench.py           Romanian benchmark (rai held-out set)
+  bench_sets.py      benchmark on any held-out JSONL sets
 data_prep/
   hf_stream.py       streaming Hugging Face reader with retries
   fetch_ro.py        FineWeb-2 Romanian

@@ -1,0 +1,50 @@
+{
+  "vocab_size": 128000,
+  "pattern": "o200k",
+  "normalizer": "none",
+  "min_frequency": 2,
+  "special_tokens": 128,
+  "layout_docs": 20000,
+  "layout_chars": 12308987,
+  "mix_sha256": "fc8145129f2ad3364d3472fab91ca0dfb6d2a3511d462cc478a553ea267f02a8",
+  "max_chars": 600000000,
+  "on_exhausted": "stop",
+  "sources": [
+    {
+      "name": "en-web",
+      "path": "data/web_train.jsonl",
+      "target_share": 0.5,
+      "actual_share": 0.5,
+      "chars": 299999585,
+      "docs": 97338,
+      "exhausted": false
+    },
+    {
+      "name": "en-edu",
+      "path": "data/en_train.jsonl",
+      "target_share": 0.25,
+      "actual_share": 0.25,
+      "chars": 150005269,
+      "docs": 30714,
+      "exhausted": false
+    },
+    {
+      "name": "code",
+      "path": "data/code_train_en.jsonl",
+      "target_share": 0.15,
+      "actual_share": 0.15,
+      "chars": 90003502,
+      "docs": 9257,
+      "exhausted": false
+    },
+    {
+      "name": "math",
+      "path": "data/math_train_en.jsonl",
+      "target_share": 0.1,
+      "actual_share": 0.1,
+      "chars": 59999233,
+      "docs": 11863,
+      "exhausted": false
+    }
+  ]
+}
