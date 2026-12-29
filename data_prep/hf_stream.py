@@ -1,21 +1,25 @@
 # File: data_prep/hf_stream.py
-"""Stream the text column of one Hugging Face parquet shard to JSONL, row group by row group,
-with retries on rate limits and transient network errors."""
+"""Stream one text field from Hugging Face dataset shards (parquet, .jsonl, .jsonl.gz,
+.json.gz) to JSONL, with retries on rate limits and transient network errors."""
 
 from __future__ import annotations
 
+import gzip
+import io
 import json
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
+from typing import TypeVar
 
 import pyarrow.parquet as pq
 from huggingface_hub import HfFileSystem
 
 RETRIES = 6
+T = TypeVar("T")
 
 
-def _with_retry(fn, what: str):
+def _with_retry(fn: Callable[[], T], what: str) -> T:
     for attempt in range(RETRIES):
         try:
             return fn()
@@ -28,25 +32,61 @@ def _with_retry(fn, what: str):
     raise RuntimeError("unreachable")
 
 
-def stream_texts(path: str, skip_chars: int = 0) -> Iterator[str]:
-    """Yield texts, dropping whole leading row groups until skip_chars characters were passed."""
-    fs = HfFileSystem()
+def _parquet_groups(fs: HfFileSystem, path: str, column: str) -> Iterator[list[str]]:
     f = _with_retry(lambda: fs.open(path, "rb", block_size=16 * 1024 * 1024), path)
     with f:
         pf = _with_retry(lambda: pq.ParquetFile(f), path)
-        seen = 0
+        if column not in pf.schema_arrow.names:
+            raise SystemExit(f"error: column {column!r} not in {path}; columns: {pf.schema_arrow.names}")
         for rg in range(pf.num_row_groups):
-            texts = _with_retry(lambda: pf.read_row_group(rg, columns=["text"]), f"{path} rg {rg}").column("text").to_pylist()
+            table = _with_retry(lambda: pf.read_row_group(rg, columns=[column]), f"{path} row group {rg}")
+            yield [t for t in table.column(column).to_pylist() if isinstance(t, str)]
+
+
+def _json_lines_groups(fs: HfFileSystem, path: str, column: str, group: int = 5000) -> Iterator[list[str]]:
+    """Streams the file (gzip decompressed on the fly), so large shards are never held in memory."""
+    f = _with_retry(lambda: fs.open(path, "rb", block_size=16 * 1024 * 1024), path)
+    with f:
+        binary = gzip.GzipFile(fileobj=f) if path.endswith(".gz") else f
+        yield from _batched_json_lines(io.TextIOWrapper(binary, encoding="utf-8"), column, group)
+
+
+def _batched_json_lines(lines: Iterable[str], column: str, group: int) -> Iterator[list[str]]:
+    batch: list[str] = []
+    for line in lines:
+        if not line.strip():
+            continue
+        value = json.loads(line).get(column)
+        if isinstance(value, str):
+            batch.append(value)
+        if len(batch) == group:
+            yield batch
+            batch = []
+    if batch:
+        yield batch
+
+
+def stream_texts(paths: Iterable[str], column: str = "text", skip_chars: int = 0) -> Iterator[str]:
+    """Yield texts from the shards in order, dropping whole leading groups until
+    skip_chars characters were passed (so a held-out prefix and a training remainder
+    taken with a larger skip never overlap)."""
+    fs = HfFileSystem()
+    seen = 0
+    for path in paths:
+        groups = _parquet_groups(fs, path, column) if path.endswith(".parquet") else _json_lines_groups(fs, path, column)
+        for texts in groups:
             if seen < skip_chars:
                 seen += sum(len(t) for t in texts)
                 continue
             yield from texts
 
 
-def write_jsonl(texts: Iterator[str], out: Path, target_chars: int) -> int:
+def write_jsonl(texts: Iterator[str], out: Path, target_chars: int, min_chars: int = 1) -> int:
     total = 0
     with out.open("w", encoding="utf-8") as fo:
         for t in texts:
+            if len(t) < min_chars:
+                continue
             fo.write(json.dumps({"text": t}, ensure_ascii=False) + "\n")
             total += len(t)
             if total >= target_chars:

@@ -1,12 +1,11 @@
 # File: roen_tokenizer/train.py
-"""Train one Romanian + English candidate.
+"""Train one tokenizer from a training-mix file (see mix.py for the format).
 
-    python -I roen_tokenizer/train.py --ro data/ro_train.jsonl --en data/en_train.jsonl --ro-share 0.7 \
-        --max-chars 560000000 --vocab-size 96000 --pattern o200k --out models/roen-96k
+    python -I roen_tokenizer/train.py --mix mixes/ro-en.toml --vocab-size 96000 --out models/roen-96k
 
-Inputs are JSONL files with a "text" field. Documents are interleaved so the running
-Romanian share stays at --ro-share. Layout text is cut from documents left over after the
-main sample, so no document is counted twice.
+Run from the repository root so the relative data paths in the mix files resolve.
+Layout text is cut from documents left over after the main sample, so no document is
+counted twice.
 """
 
 from __future__ import annotations
@@ -15,6 +14,7 @@ import argparse
 import itertools
 import json
 import random
+import shutil
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -22,31 +22,8 @@ from pathlib import Path
 from tokenizers import pre_tokenizers, trainers
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build import N_SPECIAL, build_tokenizer, special_tokens, write_hf_config  # noqa: E402
-
-
-def docs(path: Path) -> Iterator[str]:
-    with path.open(encoding="utf-8") as f:
-        for line in f:
-            text = json.loads(line)["text"]
-            if text:
-                yield text
-
-
-def mixed(ro_it: Iterator[str], en_it: Iterator[str], share: float, budget: int, stats: dict) -> Iterator[str]:
-    ro_c = en_c = 0
-    while ro_c + en_c < budget:
-        want_ro = ro_c <= share * (ro_c + en_c)
-        it = ro_it if want_ro else en_it
-        text = next(it, None)
-        if text is None:
-            break
-        if want_ro:
-            ro_c += len(text)
-        else:
-            en_c += len(text)
-        yield text
-    stats.update(ro_chars=ro_c, en_chars=en_c)
+from build import N_SPECIAL, PATTERNS, build_tokenizer, special_tokens, write_hf_config  # noqa: E402
+from mix import interleave, leftovers, load_mix, summary  # noqa: E402
 
 
 def snippets(it: Iterator[str], rng: random.Random) -> Iterator[str]:
@@ -58,19 +35,19 @@ def snippets(it: Iterator[str], rng: random.Random) -> Iterator[str]:
             pos += size
 
 
-def layout(ro_it: Iterator[str], en_it: Iterator[str], n_docs: int, stats: dict, seed: int = 0) -> Iterator[str]:
+def layout(sources: list[Iterator[str]], n_docs: int, stats: dict, seed: int = 0) -> Iterator[str]:
     """Layout text: snippets with spaces widened to runs of 2..32, tab runs,
     indented lines and blank-line runs, so whitespace runs become tokens. Web corpora
     collapse whitespace, so without this aligned tables cost one token per space.
-    Snippets alternate Romanian/English; when one source runs out the other continues."""
+    Snippets rotate across sources; when one runs out the others continue."""
     rng = random.Random(seed)
-    sources = [snippets(ro_it, rng), snippets(en_it, rng)]
+    streams = [snippets(it, rng) for it in sources]
     chars = made = 0
-    while made < n_docs and sources:
-        src = sources[made % len(sources)]
+    while made < n_docs and streams:
+        src = streams[made % len(streams)]
         text = next(src, None)
         if text is None:
-            sources.remove(src)
+            streams.remove(src)
             continue
         made += 1
         words = text.split(" ")
@@ -95,23 +72,18 @@ def layout(ro_it: Iterator[str], en_it: Iterator[str], n_docs: int, stats: dict,
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ro", type=Path, required=True)
-    ap.add_argument("--en", type=Path, required=True)
-    ap.add_argument("--ro-share", type=float, default=0.7)
-    ap.add_argument("--max-chars", type=int, default=560_000_000)
+    ap.add_argument("--mix", type=Path, required=True, help="training-mix TOML file")
     ap.add_argument("--vocab-size", type=int, required=True)
-    ap.add_argument("--pattern", choices=["rai", "o200k"], default="o200k")
+    ap.add_argument("--pattern", choices=sorted(PATTERNS), default="o200k")
     ap.add_argument("--min-frequency", type=int, default=2)
-    ap.add_argument("--layout-docs", type=int, default=20000)
+    ap.add_argument("--max-chars", type=int, default=None, help="override [mix] max_chars")
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
-    if not 0 < args.ro_share < 1:
-        sys.exit("error: --ro-share must be in (0, 1)")
     if args.vocab_size <= N_SPECIAL + 256:
         sys.exit(f"error: --vocab-size must exceed {N_SPECIAL + 256} (special tokens + byte alphabet)")
-    for path in (args.ro, args.en):
-        if not path.is_file():
-            sys.exit(f"error: input not found: {path}")
+    if not args.mix.is_file():
+        sys.exit(f"error: mix file not found: {args.mix}")
+    mix = load_mix(args.mix, args.max_chars)
 
     tok = build_tokenizer(args.pattern)
     trainer = trainers.BpeTrainer(
@@ -122,9 +94,11 @@ def main() -> None:
         show_progress=False,
     )
     stats: dict = {}
-    ro_it, en_it = docs(args.ro), docs(args.en)
-    corpus = itertools.chain(mixed(ro_it, en_it, args.ro_share, args.max_chars, stats),
-                             layout(ro_it, en_it, args.layout_docs, stats))
+    def layout_after_main() -> Iterator[str]:
+        # leftovers() is read only once the main sample has been fully drawn
+        yield from layout(leftovers(mix), mix.layout_docs, stats)
+
+    corpus = itertools.chain(interleave(mix), layout_after_main())
     tok.train_from_iterator(corpus, trainer=trainer)
     for i, t in enumerate(special_tokens()):
         if tok.token_to_id(t) != i:
@@ -133,10 +107,14 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     tok.save(str(args.out / "tokenizer.json"))
     write_hf_config(args.out)
-    manifest = {"vocab_size": tok.get_vocab_size(), "pattern": args.pattern, "ro_share": args.ro_share,
-                "min_frequency": args.min_frequency, "special_tokens": N_SPECIAL, **stats}
+    shutil.copyfile(args.mix, args.out / "mix.toml")
+    manifest = {"vocab_size": tok.get_vocab_size(), "pattern": args.pattern, "min_frequency": args.min_frequency,
+                "special_tokens": N_SPECIAL, "layout_docs": stats.get("layout_docs", 0),
+                "layout_chars": stats.get("layout_chars", 0), **summary(mix)}
     (args.out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(manifest))
+    print(json.dumps({k: v for k, v in manifest.items() if k != "sources"}))
+    for s in manifest["sources"]:
+        print(f"  {s['name']:12} target {s['target_share']:.3f} actual {s['actual_share']:.3f} chars {s['chars']}")
 
 
 if __name__ == "__main__":

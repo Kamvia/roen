@@ -1,0 +1,49 @@
+{
+  "vocab_size": 96000,
+  "pattern": "o200k",
+  "min_frequency": 2,
+  "special_tokens": 128,
+  "layout_docs": 20000,
+  "layout_chars": 12083458,
+  "mix_sha256": "7ba241ee29df37b7ea7068d2552f17039491fe45b2c353de96aa5e3879942387",
+  "max_chars": 560000000,
+  "on_exhausted": "stop",
+  "sources": [
+    {
+      "name": "ro-web",
+      "path": "data/ro_train.jsonl",
+      "target_share": 0.6,
+      "actual_share": 0.6,
+      "chars": 335991180,
+      "docs": 104736,
+      "exhausted": false
+    },
+    {
+      "name": "en-edu",
+      "path": "data/en_train.jsonl",
+      "target_share": 0.25,
+      "actual_share": 0.25,
+      "chars": 139992151,
+      "docs": 28717,
+      "exhausted": false
+    },
+    {
+      "name": "code",
+      "path": "data/code_train.jsonl",
+      "target_share": 0.1,
+      "actual_share": 0.1,
+      "chars": 56004077,
+      "docs": 5940,
+      "exhausted": false
+    },
+    {
+      "name": "math",
+      "path": "data/math_train.jsonl",
+      "target_share": 0.05,
+      "actual_share": 0.05,
+      "chars": 28013355,
+      "docs": 5550,
+      "exhausted": false
+    }
+  ]
+}

@@ -2,6 +2,10 @@
  "ro_words": 1633710,
  "en_words": 1656424,
  "en_chars": 10021481,
+ "extra_chars": {
+  "code": 5005751,
+  "math": 5005488
+ },
  "probes": [
   "ȘTEFAN CEL MARE",
   "s-a dus într-o zi să-și ia",
@@ -25,7 +29,9 @@
     "legal": 4.886
    },
    "en_tokens_per_word": null,
-   "lossy_docs_of_300": null,
+   "extra_chars_per_token": {},
+   "lossy_docs": null,
+   "checked_docs": null,
    "probe_tokens": null
   },
   {
@@ -43,13 +49,47 @@
     "legal": 4.848
    },
    "en_tokens_per_word": 1.3059,
-   "lossy_docs_of_300": 0,
+   "extra_chars_per_token": {
+    "code": 3.118,
+    "math": 3.185
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
    "probe_tokens": [
     4,
     9,
     2,
     2,
     6
+   ]
+  },
+  {
+   "name": "roen-code-math-96k",
+   "vocab": 96000,
+   "ro_tokens_per_word": 1.6192,
+   "ro_tokens": {
+    "wiki": 1304334,
+    "books": 497086,
+    "legal": 843938
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.85,
+    "books": 4.043,
+    "legal": 4.83
+   },
+   "en_tokens_per_word": 1.3325,
+   "extra_chars_per_token": {
+    "code": 3.911,
+    "math": 3.391
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
+   "probe_tokens": [
+    4,
+    9,
+    2,
+    2,
+    5
    ]
   },
   {
@@ -67,7 +107,9 @@
     "legal": 4.804
    },
    "en_tokens_per_word": null,
-   "lossy_docs_of_300": null,
+   "extra_chars_per_token": {},
+   "lossy_docs": null,
+   "checked_docs": null,
    "probe_tokens": null
   },
   {
@@ -85,7 +127,12 @@
     "legal": 4.756
    },
    "en_tokens_per_word": 1.3293,
-   "lossy_docs_of_300": 0,
+   "extra_chars_per_token": {
+    "code": 3.007,
+    "math": 3.131
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
    "probe_tokens": [
     4,
     9,
@@ -109,7 +156,12 @@
     "legal": 4.761
    },
    "en_tokens_per_word": 1.4181,
-   "lossy_docs_of_300": 0,
+   "extra_chars_per_token": {
+    "code": 3.304,
+    "math": 3.149
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
    "probe_tokens": [
     5,
     9,
@@ -133,7 +185,9 @@
     "legal": 4.648
    },
    "en_tokens_per_word": null,
-   "lossy_docs_of_300": null,
+   "extra_chars_per_token": {},
+   "lossy_docs": null,
+   "checked_docs": null,
    "probe_tokens": null
   },
   {
@@ -151,7 +205,12 @@
     "legal": 4.573
    },
    "en_tokens_per_word": 1.3701,
-   "lossy_docs_of_300": 0,
+   "extra_chars_per_token": {
+    "code": 2.87,
+    "math": 3.05
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
    "probe_tokens": [
     5,
     9,
@@ -175,7 +234,12 @@
     "legal": 4.187
    },
    "en_tokens_per_word": 1.4362,
-   "lossy_docs_of_300": 0,
+   "extra_chars_per_token": {
+    "code": 3.294,
+    "math": 3.12
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
    "probe_tokens": [
     9,
     12,
@@ -199,7 +263,12 @@
     "legal": 3.878
    },
    "en_tokens_per_word": 1.2996,
-   "lossy_docs_of_300": 0,
+   "extra_chars_per_token": {
+    "code": 3.41,
+    "math": 3.316
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
    "probe_tokens": [
     7,
     12,
@@ -223,7 +292,12 @@
     "legal": 3.634
    },
    "en_tokens_per_word": 1.2746,
-   "lossy_docs_of_300": 0,
+   "extra_chars_per_token": {
+    "code": 4.111,
+    "math": 3.627
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
    "probe_tokens": [
     7,
     10,
@@ -247,7 +321,12 @@
     "legal": 3.612
    },
    "en_tokens_per_word": 1.3245,
-   "lossy_docs_of_300": 0,
+   "extra_chars_per_token": {
+    "code": 3.32,
+    "math": 3.264
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
    "probe_tokens": [
     7,
     12,
@@ -271,7 +350,12 @@
     "legal": 3.549
    },
    "en_tokens_per_word": 1.3325,
-   "lossy_docs_of_300": 0,
+   "extra_chars_per_token": {
+    "code": 3.837,
+    "math": 3.322
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
    "probe_tokens": [
     7,
     10,
@@ -295,7 +379,12 @@
     "legal": 3.447
    },
    "en_tokens_per_word": 1.3259,
-   "lossy_docs_of_300": 0,
+   "extra_chars_per_token": {
+    "code": 3.826,
+    "math": 3.372
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
    "probe_tokens": [
     9,
     9,
@@ -319,7 +408,12 @@
     "legal": 3.674
    },
    "en_tokens_per_word": 1.336,
-   "lossy_docs_of_300": 0,
+   "extra_chars_per_token": {
+    "code": 3.29,
+    "math": 3.429
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
    "probe_tokens": [
     9,
     12,
@@ -343,7 +437,12 @@
     "legal": 3.422
    },
    "en_tokens_per_word": 1.2901,
-   "lossy_docs_of_300": 0,
+   "extra_chars_per_token": {
+    "code": 4.143,
+    "math": 3.566
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
    "probe_tokens": [
     7,
     10,
@@ -367,7 +466,12 @@
     "legal": 3.388
    },
    "en_tokens_per_word": 1.2535,
-   "lossy_docs_of_300": 0,
+   "extra_chars_per_token": {
+    "code": 4.041,
+    "math": 3.702
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
    "probe_tokens": [
     8,
     11,
@@ -391,7 +495,12 @@
     "legal": 3.279
    },
    "en_tokens_per_word": 1.2779,
-   "lossy_docs_of_300": 0,
+   "extra_chars_per_token": {
+    "code": 3.837,
+    "math": 3.667
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
    "probe_tokens": [
     9,
     11,
@@ -415,7 +524,12 @@
     "legal": 3.252
    },
    "en_tokens_per_word": 1.2939,
-   "lossy_docs_of_300": 0,
+   "extra_chars_per_token": {
+    "code": 3.967,
+    "math": 3.857
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
    "probe_tokens": [
     9,
     13,
@@ -439,7 +553,12 @@
     "legal": 3.197
    },
    "en_tokens_per_word": 1.2879,
-   "lossy_docs_of_300": 0,
+   "extra_chars_per_token": {
+    "code": 4.15,
+    "math": 3.605
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
    "probe_tokens": [
     8,
     11,
@@ -463,7 +582,12 @@
     "legal": 3.184
    },
    "en_tokens_per_word": 1.2885,
-   "lossy_docs_of_300": 0,
+   "extra_chars_per_token": {
+    "code": 4.149,
+    "math": 3.59
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
    "probe_tokens": [
     8,
     11,
@@ -487,7 +611,12 @@
     "legal": 3.118
    },
    "en_tokens_per_word": 1.3195,
-   "lossy_docs_of_300": 0,
+   "extra_chars_per_token": {
+    "code": 4.087,
+    "math": 3.374
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
    "probe_tokens": [
     7,
     11,
