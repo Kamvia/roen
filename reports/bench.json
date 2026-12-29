@@ -278,6 +278,35 @@
    ]
   },
   {
+   "name": "neurograf-80k",
+   "vocab": 80192,
+   "ro_tokens_per_word": 1.9524,
+   "ro_tokens": {
+    "wiki": 1288564,
+    "books": 511962,
+    "legal": 1389130
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.897,
+    "books": 3.925,
+    "legal": 2.934
+   },
+   "en_tokens_per_word": 1.6416,
+   "extra_chars_per_token": {
+    "code": 1.994,
+    "math": 2.829
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
+   "probe_tokens": [
+    4,
+    9,
+    6,
+    2,
+    7
+   ]
+  },
+  {
    "name": "gpt-oss",
    "vocab": 200019,
    "ro_tokens_per_word": 2.0635,
