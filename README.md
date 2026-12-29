@@ -197,6 +197,10 @@ tests/               model checks
 - **Single sources per domain:** Romanian comes from web text only (FineWeb-2). Adding books, news and conversational Romanian is the most useful next step.
 - **Romanian evaluation:** the held-out set covers Wikipedia, legislation and books. There is no public Romanian web or conversational held-out set in the benchmark.
 
+## License
+
+Code and trained tokenizers are released under the [MIT License](LICENSE). The benchmark uses rai's held-out set (CC BY-SA 4.0), which is not included in this repository.
+
 ## Acknowledgements
 
 - Romanian held-out evaluation set from [rai](https://github.com/pax-k/rai) (`eval/tokenizer/`, CC BY-SA 4.0; derived from Romanian Wikipedia and Wikisource).
