@@ -2,7 +2,7 @@
 """Benchmark tokenizer.json files on rai's curated Romanian held-out set and on a
 disjoint English held-out sample; rai candidates come from its gate report.
 
-    python -I roen_tokenizer/bench.py RAI_REPO EN_HELDOUT.txt name=path.json ...
+    python -I roen_tokenizer/bench.py [--json OUT.json] RAI_REPO EN_HELDOUT.txt name=path.json ...
 """
 
 from __future__ import annotations
@@ -14,8 +14,12 @@ from pathlib import Path
 
 from tokenizers import Tokenizer
 
-RAI, EN = Path(sys.argv[1]), Path(sys.argv[2])
-SPECS = dict(a.split("=", 1) for a in sys.argv[3:])
+ARGS = sys.argv[1:]
+JSON_OUT = None
+if ARGS[:1] == ["--json"]:
+    JSON_OUT, ARGS = Path(ARGS[1]), ARGS[2:]
+RAI, EN = Path(ARGS[0]), Path(ARGS[1])
+SPECS = dict(a.split("=", 1) for a in ARGS[2:])
 WORD = re.compile(r"\w+", re.UNICODE)
 DOMAINS = ["wiki", "books", "legal"]
 EN_CHARS = 10_000_000
@@ -63,3 +67,12 @@ for name, vocab, tpw, per, en_tpw, fails, probes in rows:
           + f"{'' if en_tpw is None else f'{en_tpw:.3f}':>8}{'' if fails is None else fails:>6}  {'' if probes is None else probes}")
 print("\nro tpw: tokens per word on rai curated (wiki+books+legal); wiki/books/legal: chars per token;"
       " en tpw: tokens per word on English held-out; lossy: decode mismatches in 300 docs; * rai gate counts")
+
+if JSON_OUT is not None:
+    JSON_OUT.write_text(json.dumps({
+        "ro_words": ro_words, "en_words": en_words, "en_chars": n, "probes": PROBES,
+        "rows": [{"name": r[0], "vocab": r[1], "ro_tokens_per_word": round(r[2], 4), "ro_tokens": r[3],
+                  "ro_chars_per_token": {d: round(sum(len(t) for t in ro[d]) / r[3][d], 3) for d in DOMAINS},
+                  "en_tokens_per_word": None if r[4] is None else round(r[4], 4),
+                  "lossy_docs_of_300": r[5], "probe_tokens": r[6]} for r in rows],
+    }, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

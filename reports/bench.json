@@ -1,0 +1,500 @@
+{
+ "ro_words": 1633710,
+ "en_words": 1656422,
+ "en_chars": 10021478,
+ "probes": [
+  "ȘTEFAN CEL MARE",
+  "s-a dus într-o zi să-și ia",
+  "Şi ţara",
+  "responsabilitatea",
+  "getUserName(id)"
+ ],
+ "rows": [
+  {
+   "name": "rai 128k-ro70 *",
+   "vocab": 128000,
+   "ro_tokens_per_word": 1.5885,
+   "ro_tokens": {
+    "wiki": 1273021,
+    "books": 487890,
+    "legal": 834216
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.945,
+    "books": 4.119,
+    "legal": 4.886
+   },
+   "en_tokens_per_word": null,
+   "lossy_docs_of_300": null,
+   "probe_tokens": null
+  },
+  {
+   "name": "roen-128k",
+   "vocab": 128000,
+   "ro_tokens_per_word": 1.5894,
+   "ro_tokens": {
+    "wiki": 1269428,
+    "books": 486080,
+    "legal": 841054
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.956,
+    "books": 4.134,
+    "legal": 4.846
+   },
+   "en_tokens_per_word": 1.306,
+   "lossy_docs_of_300": 0,
+   "probe_tokens": [
+    4,
+    9,
+    2,
+    2,
+    6
+   ]
+  },
+  {
+   "name": "rai 96k-ro70 *",
+   "vocab": 96000,
+   "ro_tokens_per_word": 1.6236,
+   "ro_tokens": {
+    "wiki": 1305092,
+    "books": 499049,
+    "legal": 848375
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.848,
+    "books": 4.027,
+    "legal": 4.804
+   },
+   "en_tokens_per_word": null,
+   "lossy_docs_of_300": null,
+   "probe_tokens": null
+  },
+  {
+   "name": "roen-96k",
+   "vocab": 96000,
+   "ro_tokens_per_word": 1.6238,
+   "ro_tokens": {
+    "wiki": 1299907,
+    "books": 496000,
+    "legal": 856935
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.863,
+    "books": 4.052,
+    "legal": 4.756
+   },
+   "en_tokens_per_word": 1.3295,
+   "lossy_docs_of_300": 0,
+   "probe_tokens": [
+    4,
+    9,
+    2,
+    2,
+    6
+   ]
+  },
+  {
+   "name": "salamandra-swap-54k",
+   "vocab": 246021,
+   "ro_tokens_per_word": 1.6269,
+   "ro_tokens": {
+    "wiki": 1295746,
+    "books": 505920,
+    "legal": 856153
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.875,
+    "books": 3.972,
+    "legal": 4.761
+   },
+   "en_tokens_per_word": 1.4181,
+   "lossy_docs_of_300": 0,
+   "probe_tokens": [
+    5,
+    9,
+    2,
+    1,
+    6
+   ]
+  },
+  {
+   "name": "rai 64k-ro70 *",
+   "vocab": 64000,
+   "ro_tokens_per_word": 1.6845,
+   "ro_tokens": {
+    "wiki": 1357290,
+    "books": 517757,
+    "legal": 876940
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.7,
+    "books": 3.881,
+    "legal": 4.648
+   },
+   "en_tokens_per_word": null,
+   "lossy_docs_of_300": null,
+   "probe_tokens": null
+  },
+  {
+   "name": "roen-64k",
+   "vocab": 64000,
+   "ro_tokens_per_word": 1.687,
+   "ro_tokens": {
+    "wiki": 1351874,
+    "books": 513311,
+    "legal": 890930
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.715,
+    "books": 3.915,
+    "legal": 4.575
+   },
+   "en_tokens_per_word": 1.3701,
+   "lossy_docs_of_300": 0,
+   "probe_tokens": [
+    5,
+    9,
+    2,
+    2,
+    7
+   ]
+  },
+  {
+   "name": "salamandra",
+   "vocab": 256000,
+   "ro_tokens_per_word": 1.8559,
+   "ro_tokens": {
+    "wiki": 1460314,
+    "books": 598332,
+    "legal": 973382
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.439,
+    "books": 3.359,
+    "legal": 4.187
+   },
+   "en_tokens_per_word": 1.4362,
+   "lossy_docs_of_300": 0,
+   "probe_tokens": [
+    9,
+    12,
+    2,
+    2,
+    6
+   ]
+  },
+  {
+   "name": "openeurollm-256k-v2",
+   "vocab": 262144,
+   "ro_tokens_per_word": 1.9371,
+   "ro_tokens": {
+    "wiki": 1493526,
+    "books": 620136,
+    "legal": 1051022
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.362,
+    "books": 3.241,
+    "legal": 3.878
+   },
+   "en_tokens_per_word": 1.2996,
+   "lossy_docs_of_300": 0,
+   "probe_tokens": [
+    7,
+    12,
+    7,
+    2,
+    5
+   ]
+  },
+  {
+   "name": "gpt-oss",
+   "vocab": 200019,
+   "ro_tokens_per_word": 2.0635,
+   "ro_tokens": {
+    "wiki": 1568221,
+    "books": 681259,
+    "legal": 1121731
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.202,
+    "books": 2.95,
+    "legal": 3.634
+   },
+   "en_tokens_per_word": 1.2746,
+   "lossy_docs_of_300": 0,
+   "probe_tokens": [
+    7,
+    10,
+    4,
+    3,
+    5
+   ]
+  },
+  {
+   "name": "openeurollm-128k-v2",
+   "vocab": 131072,
+   "ro_tokens_per_word": 2.0844,
+   "ro_tokens": {
+    "wiki": 1610448,
+    "books": 666272,
+    "legal": 1128528
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.118,
+    "books": 3.016,
+    "legal": 3.612
+   },
+   "en_tokens_per_word": 1.3245,
+   "lossy_docs_of_300": 0,
+   "probe_tokens": [
+    7,
+    12,
+    7,
+    3,
+    5
+   ]
+  },
+  {
+   "name": "qwen3.5",
+   "vocab": 248066,
+   "ro_tokens_per_word": 2.1233,
+   "ro_tokens": {
+    "wiki": 1639589,
+    "books": 680895,
+    "legal": 1148361
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.063,
+    "books": 2.951,
+    "legal": 3.549
+   },
+   "en_tokens_per_word": 1.3325,
+   "lossy_docs_of_300": 0,
+   "probe_tokens": [
+    7,
+    10,
+    4,
+    3,
+    4
+   ]
+  },
+  {
+   "name": "mistral-tekken",
+   "vocab": 131072,
+   "ro_tokens_per_word": 2.1525,
+   "ro_tokens": {
+    "wiki": 1635328,
+    "books": 698639,
+    "legal": 1182513
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.071,
+    "books": 2.877,
+    "legal": 3.447
+   },
+   "en_tokens_per_word": 1.3259,
+   "lossy_docs_of_300": 0,
+   "probe_tokens": [
+    9,
+    9,
+    5,
+    4,
+    5
+   ]
+  },
+  {
+   "name": "baguettotron",
+   "vocab": 65536,
+   "ro_tokens_per_word": 2.1536,
+   "ro_tokens": {
+    "wiki": 1651925,
+    "books": 757170,
+    "legal": 1109262
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.04,
+    "books": 2.654,
+    "legal": 3.674
+   },
+   "en_tokens_per_word": 1.336,
+   "lossy_docs_of_300": 0,
+   "probe_tokens": [
+    9,
+    12,
+    6,
+    3,
+    6
+   ]
+  },
+  {
+   "name": "glm-4.5",
+   "vocab": 151365,
+   "ro_tokens_per_word": 2.1971,
+   "ro_tokens": {
+    "wiki": 1670652,
+    "books": 727665,
+    "legal": 1191084
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.006,
+    "books": 2.762,
+    "legal": 3.422
+   },
+   "en_tokens_per_word": 1.2901,
+   "lossy_docs_of_300": 0,
+   "probe_tokens": [
+    7,
+    10,
+    5,
+    4,
+    4
+   ]
+  },
+  {
+   "name": "minimax-m2",
+   "vocab": 200054,
+   "ro_tokens_per_word": 2.2082,
+   "ro_tokens": {
+    "wiki": 1653468,
+    "books": 751254,
+    "legal": 1202906
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.037,
+    "books": 2.675,
+    "legal": 3.388
+   },
+   "en_tokens_per_word": 1.2535,
+   "lossy_docs_of_300": 0,
+   "probe_tokens": [
+    8,
+    11,
+    5,
+    3,
+    5
+   ]
+  },
+  {
+   "name": "deepseek-v3",
+   "vocab": 128815,
+   "ro_tokens_per_word": 2.2939,
+   "ro_tokens": {
+    "wiki": 1727023,
+    "books": 777334,
+    "legal": 1243142
+   },
+   "ro_chars_per_token": {
+    "wiki": 2.908,
+    "books": 2.585,
+    "legal": 3.279
+   },
+   "en_tokens_per_word": 1.2779,
+   "lossy_docs_of_300": 0,
+   "probe_tokens": [
+    9,
+    11,
+    5,
+    3,
+    4
+   ]
+  },
+  {
+   "name": "bloom",
+   "vocab": 250680,
+   "ro_tokens_per_word": 2.3229,
+   "ro_tokens": {
+    "wiki": 1732378,
+    "books": 809125,
+    "legal": 1253473
+   },
+   "ro_chars_per_token": {
+    "wiki": 2.899,
+    "books": 2.484,
+    "legal": 3.252
+   },
+   "en_tokens_per_word": 1.2939,
+   "lossy_docs_of_300": 0,
+   "probe_tokens": [
+    9,
+    13,
+    6,
+    3,
+    5
+   ]
+  },
+  {
+   "name": "llama3-smollm3",
+   "vocab": 128256,
+   "ro_tokens_per_word": 2.3367,
+   "ro_tokens": {
+    "wiki": 1758452,
+    "books": 784347,
+    "legal": 1274763
+   },
+   "ro_chars_per_token": {
+    "wiki": 2.856,
+    "books": 2.562,
+    "legal": 3.197
+   },
+   "en_tokens_per_word": 1.2879,
+   "lossy_docs_of_300": 0,
+   "probe_tokens": [
+    8,
+    11,
+    5,
+    4,
+    4
+   ]
+  },
+  {
+   "name": "olmo2",
+   "vocab": 100278,
+   "ro_tokens_per_word": 2.3511,
+   "ro_tokens": {
+    "wiki": 1772043,
+    "books": 788821,
+    "legal": 1280129
+   },
+   "ro_chars_per_token": {
+    "wiki": 2.834,
+    "books": 2.548,
+    "legal": 3.184
+   },
+   "en_tokens_per_word": 1.2885,
+   "lossy_docs_of_300": 0,
+   "probe_tokens": [
+    8,
+    11,
+    6,
+    4,
+    4
+   ]
+  },
+  {
+   "name": "qwen3",
+   "vocab": 151669,
+   "ro_tokens_per_word": 2.4065,
+   "ro_tokens": {
+    "wiki": 1837471,
+    "books": 786762,
+    "legal": 1307223
+   },
+   "ro_chars_per_token": {
+    "wiki": 2.733,
+    "books": 2.554,
+    "legal": 3.118
+   },
+   "en_tokens_per_word": 1.3195,
+   "lossy_docs_of_300": 0,
+   "probe_tokens": [
+    7,
+    11,
+    5,
+    4,
+    4
+   ]
+  }
+ ]
+}
