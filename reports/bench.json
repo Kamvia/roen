@@ -15,6 +15,35 @@
  ],
  "rows": [
   {
+   "name": "roen-code-math-128k",
+   "vocab": 128000,
+   "ro_tokens_per_word": 1.5839,
+   "ro_tokens": {
+    "wiki": 1272516,
+    "books": 486178,
+    "legal": 828901
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.946,
+    "books": 4.134,
+    "legal": 4.917
+   },
+   "en_tokens_per_word": 1.3093,
+   "extra_chars_per_token": {
+    "code": 3.977,
+    "math": 3.432
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
+   "probe_tokens": [
+    4,
+    9,
+    2,
+    2,
+    5
+   ]
+  },
+  {
    "name": "rai 128k-ro70 *",
    "vocab": 128000,
    "ro_tokens_per_word": 1.5885,

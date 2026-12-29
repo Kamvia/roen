@@ -1,4 +1,5 @@
 tokenizer                    vocab  ro tpw   wiki  books  legal  en tpw   code   math  lossy  probes ȘTEFAN CEL MARE | s-a dus într-o zi să-și ia | Şi ţara | responsabilitatea | getUserName(id)
+roen-code-math-128k         128000   1.584   3.95   4.13   4.92   1.309  3.977  3.432      0  [4, 9, 2, 2, 5]
 rai 128k-ro70 *             128000   1.589   3.94   4.12   4.89                               
 roen-128k                   128000   1.589   3.96   4.13   4.85   1.306  3.118  3.185      0  [4, 9, 2, 2, 6]
 roen-code-math-96k           96000   1.619   3.85   4.04   4.83   1.333  3.911  3.391      0  [4, 9, 2, 2, 5]
