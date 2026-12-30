@@ -47,6 +47,7 @@ On rai's curated Romanian held-out set, SentencePiece Unigram uses about 6% more
 Clitic entities (experimental): `roen-ent-{64k,128k}` are the `roen-bpe80m-*` setup with Romanian clitic clusters (`s-a`, `l-am`, `într-o`, `spune-mi`) replaced before tokenization by one invariant unit each, plus marker units for capitals, missing diacritics and spacing, so `S-a`, `s-a` and `si-a` share one entity and text round-trips exactly. Use them through the wrapper, not the bare `tokenizer.json`:
 
 ```python
+from pathlib import Path
 from roen_tokenizer.clitics import EntityTokenizer
 tok = EntityTokenizer.from_dir(Path("models/roen-ent-64k"))
 ids = tok.encode("S-a dus și l-am văzut.")
