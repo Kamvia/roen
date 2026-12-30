@@ -1,0 +1,40 @@
+{
+  "vocab_size": 128000,
+  "pattern": "o200k",
+  "normalizer": "ro",
+  "special_tokens": 128,
+  "stage1_vocab_size": 112000,
+  "stage2": {
+    "merges": 16000,
+    "new_tokens": 16000,
+    "max_words": 6,
+    "min_frequency": 2,
+    "pattern": "\\s*[\\r\\n]+|\\p{N}{1,3}|[^\\S\\r\\n]{2,}|(?:[^\\S\\r\\n]?[^\\s\\p{N}]+)+|\\s",
+    "phrases": 1123103,
+    "phrase_tokens": 30089808,
+    "alphabet": 111065,
+    "mix_sha256": "f0b3ffddb77ef92bdb765dfd295e0bbb2a718dd6dbee4dc16b55c8609cac7a51",
+    "max_chars": 150000000,
+    "on_exhausted": "stop",
+    "sources": [
+      {
+        "name": "ro-web",
+        "path": "data/ro_train.jsonl",
+        "target_share": 0.7,
+        "actual_share": 0.6999,
+        "chars": 104995191,
+        "docs": 27932,
+        "exhausted": false
+      },
+      {
+        "name": "en-edu",
+        "path": "data/en_train.jsonl",
+        "target_share": 0.3,
+        "actual_share": 0.3001,
+        "chars": 45011073,
+        "docs": 8655,
+        "exhausted": false
+      }
+    ]
+  }
+}

@@ -44,6 +44,8 @@ Unigram experiment (ro 70% / en 30%, an 80M-character slice of the `roen-*` mix,
 
 On rai's curated Romanian held-out set, SentencePiece Unigram uses about 6% more tokens per word than BPE trained on the same data, and byte-level Unigram about 17% more.
 
+Romanian SuperBPE (experimental): `roen-sb-128k` is a 112k `roen` stage-1 BPE on the `ro-en` mix plus 16k cross-word merges learned with `roen_tokenizer/superbpe.py` on 150M characters of the same mix (`--extra 16000 --max-words 6`). Frequent phrases and clitic clusters become single tokens (`S-a`, `L-am`, ` într-o zi`, ` la Bucureşti`, ` conformitate cu`); digits, newlines and whitespace runs tokenize as in stage 1.
+
 Clitic entities (experimental): `roen-ent-{64k,128k}` are the `roen-bpe80m-*` setup with Romanian clitic clusters (`s-a`, `l-am`, `într-o`, `spune-mi`) replaced before tokenization by one invariant unit each, plus marker units for capitals, missing diacritics and spacing, so `S-a`, `s-a` and `si-a` share one entity and text round-trips exactly. Use them through the wrapper, not the bare `tokenizer.json`:
 
 ```python
