@@ -31,9 +31,16 @@ Markers:
 - spacing before a proclitic unit, when it differs from the default rule (a space, unless the
   unit starts the text or follows whitespace or an opening bracket or quote).
 
-Units are written as private-use-delimited strings (U+E000 ... U+E001), registered as special
-tokens in the tokenizer, so they are never split. Input text containing U+E000 or U+E001 is
-rejected, so no input can forge a unit.
+Units are written in one of two forms:
+- special tokens: private-use-delimited strings (U+E000 ... U+E001) registered as special tokens,
+  never split and never merged with anything around them;
+- code points (Inventory.codepoints): each unit or marker is one code point of the Supplementary
+  Private Use Area-A (U+F0000 + its index), an ordinary vocabulary token that the pre-tokenizer
+  keeps alone (build.with_pua_units). Only this form lets a multi-word (SuperBPE) stage merge a
+  unit with its neighbours, so "s-a dus" can become one token while s-a, S-a and si-a stay the
+  same unit underneath.
+Input text containing U+E000, U+E001 or any Private Use Area-A code point is rejected, so no
+input can forge a unit.
 """
 
 from __future__ import annotations
@@ -131,6 +138,8 @@ JOINED = re.compile(rf"(?<![\w{_SEP_CLASS}])[^\W\d_]+(?:[{_SEP_CLASS}][^\W\d_]+)
 SPLIT = re.compile(rf"[{_SEP_CLASS}]")
 OPENERS = frozenset("([{„\"«'“‘")
 UNIT = re.compile(OPEN + r"([^" + OPEN + CLOSE + r"]+)" + CLOSE)
+PUA_BASE, PUA_END = 0xF0000, 0xFFFFD
+PUA = re.compile("[\U000F0000-\U000FFFFD]")
 
 
 def unit(content: str) -> str:
@@ -301,6 +310,7 @@ class Inventory:
     units: list[str]                      # canonical units (detection works on these)
     counts: dict[str, int] = field(default_factory=dict)
     variants: bool = False                # one token per written form instead of markers
+    codepoints: bool = False              # units as Private Use Area-A code points, not special tokens
 
     def __post_init__(self) -> None:
         self._units = frozenset(self.units)
@@ -311,6 +321,10 @@ class Inventory:
         forms = [v for u in self.units for v in written_forms(u)] if self.variants else list(self.units)
         self.entities = list(dict.fromkeys(forms))
         self._tokens = frozenset(self.entities)
+        self._table = list(MARKERS) + self.entities
+        if PUA_BASE + len(self._table) > PUA_END:
+            raise ValueError("too many units for the Private Use Area-A")
+        self._index = {c: i for i, c in enumerate(self._table)}
 
     def __contains__(self, canonical: str) -> bool:
         return canonical in self._units
@@ -318,13 +332,28 @@ class Inventory:
     def has_token(self, content: str) -> bool:
         return content in self._tokens
 
+    def encode_unit(self, content: str) -> str:
+        """A unit or marker as it appears in preprocessed text."""
+        return chr(PUA_BASE + self._index[content]) if self.codepoints else unit(content)
+
+    def codepoint_chars(self) -> list[str]:
+        """Every unit and marker in code-point form, markers first (code-point inventories)."""
+        return [chr(PUA_BASE + i) for i in range(len(self._table))]
+
+    def decode_codepoints(self, text: str) -> str:
+        """Code-point units back to the delimited form that postprocess() reads."""
+        def sub(m: re.Match) -> str:
+            i = ord(m.group()) - PUA_BASE
+            return unit(self._table[i]) if i < len(self._table) else m.group()
+        return PUA.sub(sub, text)
+
     def special_tokens(self) -> list[str]:
         """Marker units first, then entity units, in a fixed order."""
         return [unit(m) for m in MARKERS] + [unit(e) for e in self.entities]
 
     def save(self, path: Path) -> None:
-        payload = {"format": FORMAT, "markers": list(MARKERS), "variants": self.variants, "units": self.units,
-                   "counts": self.counts}
+        payload = {"format": FORMAT, "markers": list(MARKERS), "variants": self.variants,
+                   "codepoints": self.codepoints, "units": self.units, "counts": self.counts}
         path.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
     @classmethod
@@ -336,13 +365,13 @@ class Inventory:
         if not isinstance(units, list) or not all(
                 isinstance(e, str) and e and OPEN not in e and CLOSE not in e for e in units):
             raise ValueError(f"invalid unit in {path}")
-        if not isinstance(data.get("variants"), bool):
-            raise ValueError(f"invalid variants flag in {path}")
-        return cls(units, data.get("counts", {}), data["variants"])
+        if not isinstance(data.get("variants"), bool) or not isinstance(data.get("codepoints", False), bool):
+            raise ValueError(f"invalid flags in {path}")
+        return cls(units, data.get("counts", {}), data["variants"], data.get("codepoints", False))
 
     @classmethod
     def build(cls, texts: Iterable[str], min_count: int = 20, grammar: bool = True,
-              variants: bool = True) -> "Inventory":
+              variants: bool = True, codepoints: bool = False) -> "Inventory":
         """Grammar units (all of them, whatever their frequency) plus well-formed units seen in the
         texts at least min_count times with an ASCII hyphen. Ordered by frequency, then by name."""
         counts: Counter[str] = Counter()
@@ -351,7 +380,7 @@ class Inventory:
         keep = set(GRAMMAR) if grammar else set()
         keep |= {e for e, n in counts.items() if n >= min_count}
         ordered = sorted(keep, key=lambda e: (-counts.get(e, 0), e))
-        return cls(ordered, {e: counts.get(e, 0) for e in ordered}, variants)
+        return cls(ordered, {e: counts.get(e, 0) for e in ordered}, variants, codepoints)
 
 
 class UnsafeInputError(ValueError):
@@ -360,8 +389,8 @@ class UnsafeInputError(ValueError):
 
 def preprocess(text: str, inv: Inventory) -> str:
     """Normalized text with clitic units replaced by marker and entity units (lossless)."""
-    if OPEN in text or CLOSE in text:
-        raise UnsafeInputError("input contains reserved private-use characters U+E000/U+E001")
+    if OPEN in text or CLOSE in text or PUA.search(text):
+        raise UnsafeInputError("input contains reserved private-use characters (U+E000, U+E001 or U+F0000-U+FFFFD)")
     text = normalize(text)
     out: list[str] = []
     pos = 0
@@ -388,14 +417,16 @@ def preprocess(text: str, inv: Inventory) -> str:
                 markers.append(m.nodiac)
         if m.sep != HYPHEN:
             markers.append(m.sep)
-        out.append("".join(unit(x) for x in markers) + unit(content))
+        out.append("".join(inv.encode_unit(x) for x in markers) + inv.encode_unit(content))
         pos = m.end
     out.append(text[pos:])
     return "".join(out)
 
 
-def postprocess(text: str) -> str:
-    """Inverse of preprocess: units back to surface text."""
+def postprocess(text: str, inv: Inventory | None = None) -> str:
+    """Inverse of preprocess: units back to surface text (inv is needed for code-point units)."""
+    if inv is not None and inv.codepoints:
+        text = inv.decode_codepoints(text)
     out: list[str] = []
     pending: list[str] = []
     last: str | None = None
@@ -439,9 +470,14 @@ class EntityTokenizer:
     def __init__(self, tokenizer: "Tokenizer", inventory: Inventory) -> None:  # noqa: F821
         self.tok = tokenizer
         self.inv = inventory
-        for t in inventory.special_tokens():
-            if tokenizer.token_to_id(t) is None:
-                raise ValueError(f"tokenizer lacks entity unit {t!r}")
+        if inventory.codepoints:
+            for c in inventory.codepoint_chars():
+                if len(tokenizer.encode(c, add_special_tokens=False).ids) != 1:
+                    raise ValueError(f"unit U+{ord(c):05X} is not a single token")
+        else:
+            for t in inventory.special_tokens():
+                if tokenizer.token_to_id(t) is None:
+                    raise ValueError(f"tokenizer lacks entity unit {t!r}")
 
     @classmethod
     def from_dir(cls, model_dir: Path) -> "EntityTokenizer":
@@ -460,4 +496,4 @@ class EntityTokenizer:
         return [e.ids for e in encs]
 
     def decode(self, ids: list[int]) -> str:
-        return postprocess(self.tok.decode(ids, skip_special_tokens=False))
+        return postprocess(self.tok.decode(ids, skip_special_tokens=False), self.inv)

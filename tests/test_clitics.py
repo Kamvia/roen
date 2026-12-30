@@ -30,6 +30,7 @@ from clitics import (  # noqa: E402
 
 INV = Inventory(sorted(GRAMMAR))                     # markers
 VAR = Inventory(sorted(GRAMMAR), variants=True)      # one token per written form
+CPS = Inventory(sorted(GRAMMAR), codepoints=True)    # markers, units as Private Use Area-A code points
 
 
 class TestDetection(unittest.TestCase):
@@ -92,6 +93,16 @@ class TestRoundTrip(unittest.TestCase):
         for inv in (INV, VAR):
             for text in self.CASES:
                 self.assertEqual(postprocess(preprocess(text, inv)), normalize(text), repr(text))
+
+    def test_codepoint_units(self) -> None:
+        for text in self.CASES:
+            out = preprocess(text, CPS)
+            self.assertNotIn(OPEN, out)
+            self.assertEqual(postprocess(out, CPS), normalize(text), repr(text))
+        out = preprocess("Ieri s-a dus", CPS)
+        self.assertEqual(len(out), len("Ieri dus") + 1)
+        with self.assertRaises(UnsafeInputError):
+            preprocess("x\U000F0001", CPS)
 
     def test_variants_are_one_token(self) -> None:
         for text, want in (("Ieri s-a dus", "s-a"), ("S-a dus", "S-a"), ("S-A DUS", "S-A"), ("si-a luat", "si-a"),

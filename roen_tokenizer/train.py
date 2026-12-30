@@ -21,7 +21,7 @@ import sys
 from collections.abc import Iterator
 from pathlib import Path
 
-from tokenizers import pre_tokenizers, trainers
+from tokenizers import Tokenizer, pre_tokenizers, trainers
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build import MODELS, N_SPECIAL, NORMALIZERS, PATTERNS, build_tokenizer, special_tokens, write_hf_config  # noqa: E402
@@ -36,6 +36,33 @@ def snippets(it: Iterator[str], rng: random.Random) -> Iterator[str]:
             size = rng.randint(200, 600)
             yield text[pos:pos + size]
             pos += size
+
+
+UNIT_REPEATS = 2000
+
+
+def force_single_tokens(tok: Tokenizer, chars: list[str]) -> int:
+    """Append BPE merges so that each of chars encodes to one token; returns the merges added.
+    Appended merges have the lowest priority and only join pieces of these characters, which the
+    pre-tokenizer keeps alone, so nothing else changes."""
+    spec = json.loads(tok.to_str())
+    vocab = spec["model"]["vocab"]
+    merges = spec["model"]["merges"]
+    as_str = bool(merges) and isinstance(merges[0], str)
+    added = 0
+    for c in chars:
+        pieces = tok.encode(c, add_special_tokens=False).tokens
+        while len(pieces) > 1:
+            joined = pieces[0] + pieces[1]
+            merges.append(f"{pieces[0]} {pieces[1]}" if as_str else [pieces[0], pieces[1]])
+            if joined not in vocab:
+                vocab[joined] = len(vocab)
+            added += 1
+            pieces = [joined] + pieces[2:]
+    if added:
+        tok_new = Tokenizer.from_str(json.dumps(spec, ensure_ascii=False))
+        tok.__setstate__(tok_new.__getstate__())
+    return added
 
 
 def layout(sources: list[Iterator[str]], n_docs: int, stats: dict, seed: int = 0) -> Iterator[str]:
@@ -96,13 +123,16 @@ def main() -> None:
         sys.exit(f"error: mix file not found: {args.mix}")
     mix = load_mix(args.mix, args.max_chars)
     inv = Inventory.load(args.entities) if args.entities else None
-    specials = special_tokens() + (inv.special_tokens() if inv else [])
+    cp = inv is not None and inv.codepoints
+    specials = special_tokens() + (inv.special_tokens() if inv and not cp else [])
     if args.vocab_size <= len(specials) + 256:
         sys.exit(f"error: --vocab-size must exceed {len(specials) + 256} (special and entity tokens + byte alphabet)")
 
     if args.max_piece_length < 2:
         sys.exit("error: --max-piece-length must be at least 2")
-    tok = build_tokenizer(args.pattern, args.normalizer, args.model)
+    if cp and args.model != "bpe":
+        sys.exit("error: code-point entity units need --model bpe")
+    tok = build_tokenizer(args.pattern, args.normalizer, args.model, pua_units=cp)
     if args.model == "bpe":
         trainer = trainers.BpeTrainer(
             vocab_size=args.vocab_size,
@@ -137,7 +167,18 @@ def main() -> None:
                 except UnsafeInputError:
                     skipped["docs"] += 1
         corpus = entity_corpus(corpus)
+    if cp:
+        # Each code-point unit is seen often enough that BPE spends the merges making it one token,
+        # inside the same vocabulary budget; force_single_tokens() below covers any left over.
+        chars = inv.codepoint_chars()
+        corpus = itertools.chain(corpus, (" ".join(chars) for _ in range(UNIT_REPEATS)))
     tok.train_from_iterator(corpus, trainer=trainer)
+    forced = force_single_tokens(tok, inv.codepoint_chars()) if cp else 0
+    if cp:
+        tok = Tokenizer.from_str(tok.to_str())
+        bad = [c for c in inv.codepoint_chars() if len(tok.encode(c, add_special_tokens=False).ids) != 1]
+        if bad:
+            sys.exit(f"error: {len(bad)} code-point units are not single tokens")
     for i, t in enumerate(specials):
         if tok.token_to_id(t) != i:
             sys.exit(f"error: special token {t!r} has ID {tok.token_to_id(t)}, expected {i}")
@@ -151,7 +192,8 @@ def main() -> None:
     manifest = {"vocab_size": tok.get_vocab_size(), "model": args.model, "pattern": args.pattern, "normalizer": args.normalizer,
                 "min_frequency": args.min_frequency,
                 "special_tokens": N_SPECIAL,
-                **({"entity_units": len(specials) - N_SPECIAL, "entity_skipped_docs": skipped["docs"]} if inv else {}),
+                **({"entity_units": len(inv.special_tokens()), "entity_form": "codepoints" if cp else "special_tokens",
+                    "entity_forced_merges": forced, "entity_skipped_docs": skipped["docs"]} if inv else {}),
                 "layout_docs": stats.get("layout_docs", 0),
                 "layout_chars": stats.get("layout_chars", 0), **summary(mix)}
     (args.out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

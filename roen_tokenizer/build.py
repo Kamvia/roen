@@ -68,11 +68,23 @@ def special_tokens() -> list[str]:
     return NAMED_SPECIAL_TOKENS + [f"<|reserved_{i}|>" for i in range(N_SPECIAL - len(NAMED_SPECIAL_TOKENS))]
 
 
+PUA_RANGE = r"\x{F0000}-\x{FFFFD}"  # Supplementary Private Use Area-A: one code point per clitic unit
+
+
+def with_pua_units(pattern: str) -> str:
+    """The pre-tokenizer pattern with every Private Use Area-A code point as its own piece, never
+    joined to the letters or punctuation around it (clitic units in code-point form)."""
+    out = pattern.replace(r"[^\r\n\p{L}\p{N}]?", rf"[^\r\n\p{{L}}\p{{N}}{PUA_RANGE}]?")
+    out = out.replace(r" ?[^\s\p{L}\p{N}]+", rf" ?[^\s\p{{L}}\p{{N}}{PUA_RANGE}]+")
+    return rf"[{PUA_RANGE}]|" + out
+
+
 NORMALIZERS = ("ro", "nfc", "none")
 MODELS = ("bpe", "unigram")
 
 
-def build_tokenizer(pattern: str = "o200k", normalizer: str = "ro", model: str = "bpe") -> Tokenizer:
+def build_tokenizer(pattern: str = "o200k", normalizer: str = "ro", model: str = "bpe",
+                    pua_units: bool = False) -> Tokenizer:
     """An untrained tokenizer with the normalizer and pre-tokenizer described above.
 
     normalizer: "ro"   NFC + cedilla -> comma-below (Romanian; changes Turkish/Azerbaijani s-cedilla too)
@@ -80,6 +92,7 @@ def build_tokenizer(pattern: str = "o200k", normalizer: str = "ro", model: str =
                 "none" no normalization: every input string round-trips byte for byte
     model: "bpe" or "unigram". Both share the normalizer, pre-tokenizer, byte-level alphabet and
            decoder, so a comparison between them isolates the segmentation algorithm.
+    pua_units: isolate Private Use Area-A code points (clitic units, clitics.Inventory codepoints).
     """
     if normalizer not in NORMALIZERS:
         raise ValueError(f"normalizer must be one of {NORMALIZERS}")
@@ -92,7 +105,8 @@ def build_tokenizer(pattern: str = "o200k", normalizer: str = "ro", model: str =
     elif normalizer == "nfc":
         tok.normalizer = normalizers.NFC()
     tok.pre_tokenizer = pre_tokenizers.Sequence([
-        pre_tokenizers.Split(Regex(PATTERNS[pattern]), behavior="isolated"),
+        pre_tokenizers.Split(Regex(with_pua_units(PATTERNS[pattern]) if pua_units else PATTERNS[pattern]),
+                             behavior="isolated"),
         pre_tokenizers.ByteLevel(add_prefix_space=False, use_regex=False),
     ])
     tok.decoder = decoders.ByteLevel()

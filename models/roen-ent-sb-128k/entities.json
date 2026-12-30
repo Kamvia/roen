@@ -12,7 +12,8 @@
   "'",
   "’"
  ],
- "variants": true,
+ "variants": false,
+ "codepoints": true,
  "units": [
   "s-a",
   "într-o",

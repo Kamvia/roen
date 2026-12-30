@@ -15,7 +15,7 @@ from tokenizers import Tokenizer
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "roen_tokenizer"))
 from build import special_tokens  # noqa: E402
-from clitics import EntityTokenizer, normalize, unit  # noqa: E402
+from clitics import EntityTokenizer, normalize  # noqa: E402
 
 ENTITY_SAMPLES = [
     "S-a dus. L-am văzut ieri, într-o zi; nu mi-a spus nimic.",
@@ -68,14 +68,18 @@ def check(model_dir: Path) -> list[str]:
     if len(run) > 4:
         errors.append(f"16-space run costs {len(run)} tokens")
     if (model_dir / "entities.json").is_file():
-        etok = EntityTokenizer.from_dir(model_dir)
-        for k, t in enumerate(etok.inv.special_tokens()):
-            if tok.token_to_id(t) != len(special_tokens()) + k:
-                errors.append(f"entity unit {t!r} id {tok.token_to_id(t)} != {len(special_tokens()) + k}")
+        etok = EntityTokenizer.from_dir(model_dir)  # checks that every unit is one token
+        if not etok.inv.codepoints:
+            for k, t in enumerate(etok.inv.special_tokens()):
+                if tok.token_to_id(t) != len(special_tokens()) + k:
+                    errors.append(f"entity unit {t!r} id {tok.token_to_id(t)} != {len(special_tokens()) + k}")
         for s in SAMPLES + ENTITY_SAMPLES:
             if etok.decode(etok.encode(s)) != normalize(s):
                 errors.append(f"entity round-trip failed: {s!r}")
-        if tok.token_to_id(unit("s-a")) not in etok.encode("Ieri s-a dus."):
+        s_a = etok.inv.encode_unit("s-a")
+        s_a_ids = tok.encode(s_a, add_special_tokens=False).ids
+        if len(s_a_ids) != 1 or (s_a_ids[0] not in etok.encode("Ieri s-a dus.")
+                                 and etok.inv.encode_unit("s-a") not in tok.decode(etok.encode("Ieri s-a dus."))):
             errors.append("s-a is not encoded as one entity")
     for name in ("tokenizer_config.json", "special_tokens_map.json"):
         if not (model_dir / name).is_file():
