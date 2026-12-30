@@ -54,7 +54,7 @@ from dataclasses import dataclass, field
 from itertools import product
 from pathlib import Path
 
-FORMAT = "roen-clitic-entities-v3"
+FORMAT = "roen-clitic-entities-v4"
 OPEN, CLOSE = "\ue000", "\ue001"
 CEDILLA_TO_COMMA = str.maketrans({"\u015f": "\u0219", "\u015e": "\u0218", "\u0163": "\u021b", "\u0162": "\u021a"})
 STRIP = str.maketrans("ăâîșțĂÂÎȘȚ", "aaistAAIST")
@@ -65,7 +65,16 @@ DASH_VARIANTS = ("\u2010", "\u2011", "\u2013")
 SEPARATORS = (HYPHEN,) + DASH_VARIANTS + APOSTROPHES
 
 MARK_CAP, MARK_UPPER, MARK_NODIAC, MARK_SPACE, MARK_NOSPACE = "^", "^^", "~", "+", "_"
-MARKERS: tuple[str, ...] = (MARK_CAP, MARK_UPPER, MARK_NODIAC, MARK_SPACE, MARK_NOSPACE) + DASH_VARIANTS + APOSTROPHES
+# Word-case markers: an ordinary word that is mostly written in lower case, written here with a capital
+# (sentence start) or in all caps, is replaced by the marker plus its lower-case form, so the word keeps
+# the token it has mid-sentence. The marker goes before the word's leading space: " Ajută" -> w^ + " ajută".
+# With no space before the word (start of text or line, after a bracket or quote) the _ markers add the
+# space that a mid-sentence word has, and decoding removes it: "Ajută" -> w^_ + " ajută".
+MARK_WCAP, MARK_WUPPER, MARK_WCAP0, MARK_WUPPER0 = "w^", "w^^", "w^_", "w^^_"
+MARKERS: tuple[str, ...] = ((MARK_CAP, MARK_UPPER, MARK_NODIAC, MARK_SPACE, MARK_NOSPACE) + DASH_VARIANTS + APOSTROPHES
+                            + (MARK_WCAP, MARK_WUPPER, MARK_WCAP0, MARK_WUPPER0))
+WORD_RUN = re.compile(r"[^\W\d_]+")
+JOINERS = frozenset("-\u2010\u2011\u2013'\u2019")
 
 # ---------------------------------------------------------------- closed classes (canonical forms)
 
@@ -311,6 +320,10 @@ class Inventory:
     counts: dict[str, int] = field(default_factory=dict)
     variants: bool = False                # one token per written form instead of markers
     codepoints: bool = False              # units as Private Use Area-A code points, not special tokens
+    case_cap: frozenset = frozenset()     # lower-case words that get MARK_WCAP when capitalised after a space
+    case_upper: frozenset = frozenset()   # ... MARK_WUPPER when in all caps after a space
+    case_cap0: frozenset = frozenset()    # ... MARK_WCAP when capitalised with no space before (text or line start)
+    case_upper0: frozenset = frozenset()  # ... MARK_WUPPER when in all caps with no space before
 
     def __post_init__(self) -> None:
         self._units = frozenset(self.units)
@@ -353,7 +366,9 @@ class Inventory:
 
     def save(self, path: Path) -> None:
         payload = {"format": FORMAT, "markers": list(MARKERS), "variants": self.variants,
-                   "codepoints": self.codepoints, "units": self.units, "counts": self.counts}
+                   "codepoints": self.codepoints, "units": self.units, "counts": self.counts,
+                   "case_cap": sorted(self.case_cap), "case_upper": sorted(self.case_upper),
+                   "case_cap0": sorted(self.case_cap0), "case_upper0": sorted(self.case_upper0)}
         path.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
     @classmethod
@@ -367,7 +382,13 @@ class Inventory:
             raise ValueError(f"invalid unit in {path}")
         if not isinstance(data.get("variants"), bool) or not isinstance(data.get("codepoints", False), bool):
             raise ValueError(f"invalid flags in {path}")
-        return cls(units, data.get("counts", {}), data["variants"], data.get("codepoints", False))
+        case = {}
+        for key in ("case_cap", "case_upper", "case_cap0", "case_upper0"):
+            words = data.get(key, [])
+            if not isinstance(words, list) or not all(isinstance(w, str) and w and w == w.lower() for w in words):
+                raise ValueError(f"invalid {key} in {path}")
+            case[key] = frozenset(words)
+        return cls(units, data.get("counts", {}), data["variants"], data.get("codepoints", False), **case)
 
     @classmethod
     def build(cls, texts: Iterable[str], min_count: int = 20, grammar: bool = True,
@@ -381,6 +402,44 @@ class Inventory:
         keep |= {e for e, n in counts.items() if n >= min_count}
         ordered = sorted(keep, key=lambda e: (-counts.get(e, 0), e))
         return cls(ordered, {e: counts.get(e, 0) for e in ordered}, variants, codepoints)
+
+
+def case_lexicon(texts: Iterable[str], oracle=None, min_lower: int = 20, ratio: float = 2.0) -> dict[str, set]:
+    """Words for the word-case markers, as four sets: case_cap / case_upper (capitalised or all-caps
+    word after a space) and case_cap0 / case_upper0 (no space before: start of text or line, after a
+    bracket or quote). A word qualifies when it is written in lower case at least min_lower times and
+    at least ratio times as often as capitalised or in all caps (so names such as România are left
+    alone), and, with an oracle tokenizer (the same-data control), only for the contexts where its
+    capital or all-caps form costs that tokenizer at least one token more than the mid-sentence form
+    " word", so the marker never costs a token there."""
+    lower: Counter[str] = Counter()
+    cap: Counter[str] = Counter()
+    upper: Counter[str] = Counter()
+    for t in texts:
+        t = normalize(t)
+        for m in WORD_RUN.finditer(t):
+            w = m.group()
+            if len(w) < 2 or (m.start() > 0 and t[m.start() - 1] in JOINERS):
+                continue
+            low = w.lower()
+            if w == low:
+                lower[low] += 1
+            elif w == _capfirst(low):
+                cap[low] += 1
+            elif w == low.upper():
+                upper[low] += 1
+    cands = [w for w, n in lower.items() if n >= min_lower and n >= ratio * (cap[w] + upper[w])]
+    out = {"case_cap": {w for w in cands if cap[w]}, "case_upper": {w for w in cands if upper[w]}}
+    out["case_cap0"], out["case_upper0"] = set(out["case_cap"]), set(out["case_upper"])
+    if oracle is not None:
+        def cost(words: list[str], lead: str) -> list[int]:
+            return [len(e.ids) for e in oracle.encode_batch([lead + w for w in words], add_special_tokens=False)]
+        # the marked form is always the mid-sentence form " word"; unmarked, the word keeps its own lead
+        for key, fn, lead in (("case_cap", _capfirst, " "), ("case_upper", str.upper, " "),
+                              ("case_cap0", _capfirst, ""), ("case_upper0", str.upper, "")):
+            ws = sorted(out[key])
+            out[key] = {w for w, a, b in zip(ws, cost([fn(w) for w in ws], lead), cost(ws, " ")) if a >= b + 1}
+    return out
 
 
 class UnsafeInputError(ValueError):
@@ -405,7 +464,7 @@ def preprocess(text: str, inv: Inventory) -> str:
             if had_space != _default_space(prev):
                 markers.append(MARK_SPACE if had_space else MARK_NOSPACE)
             prefix = body
-        out.append(prefix)
+        out.append(_mark_words(prefix, inv))
         content = m.canonical
         written = surface_form(m.canonical, m.case, m.nodiac)
         if inv.variants and inv.has_token(written):
@@ -419,14 +478,52 @@ def preprocess(text: str, inv: Inventory) -> str:
             markers.append(m.sep)
         out.append("".join(inv.encode_unit(x) for x in markers) + inv.encode_unit(content))
         pos = m.end
-    out.append(text[pos:])
+    out.append(_mark_words(text[pos:], inv))
     return "".join(out)
+
+
+def _capfirst(word: str) -> str:
+    return word[:1].upper() + word[1:]
+
+
+def _mark_words(segment: str, inv: Inventory) -> str:
+    """Word-case markers on the ordinary words of a text segment (no units inside it)."""
+    if not (inv.case_cap or inv.case_upper or inv.case_cap0 or inv.case_upper0):
+        return segment
+    out: list[str] = []
+    pos = 0
+    for m in WORD_RUN.finditer(segment):
+        s, e, w = m.start(), m.end(), m.group()
+        if len(w) < 2 or (s > 0 and segment[s - 1] in JOINERS):
+            continue  # second part of a joined word (Cluj-Napoca); the first part (Ajută-ne) is fine
+        low = w.lower()
+        spaced = s > 0 and segment[s - 1] == " "
+        caps, ups = (inv.case_cap, inv.case_upper) if spaced else (inv.case_cap0, inv.case_upper0)
+        if low in caps and w == _capfirst(low) and w != low:
+            marker = MARK_WCAP if spaced else MARK_WCAP0
+        elif low in ups and w == low.upper() and w != low:
+            marker = MARK_WUPPER if spaced else MARK_WUPPER0
+        else:
+            continue
+        start = s - 1 if spaced else s
+        out.append(segment[pos:start])
+        out.append(inv.encode_unit(marker) + " " + low)
+        pos = e
+    out.append(segment[pos:])
+    return "".join(out)
+
+
+_WORD_MARK_RE = re.compile("(" + "|".join(re.escape(unit(m)) for m in (MARK_WUPPER0, MARK_WCAP0, MARK_WUPPER, MARK_WCAP))
+                           + r") ([^\W\d_]+)")
+_WORD_MARK_FN = {unit(MARK_WCAP): lambda w: " " + _capfirst(w), unit(MARK_WUPPER): lambda w: " " + w.upper(),
+                 unit(MARK_WCAP0): _capfirst, unit(MARK_WUPPER0): str.upper}
 
 
 def postprocess(text: str, inv: Inventory | None = None) -> str:
     """Inverse of preprocess: units back to surface text (inv is needed for code-point units)."""
     if inv is not None and inv.codepoints:
         text = inv.decode_codepoints(text)
+    text = _WORD_MARK_RE.sub(lambda m: _WORD_MARK_FN[m.group(1)](m.group(2)), text)
     out: list[str] = []
     pending: list[str] = []
     last: str | None = None

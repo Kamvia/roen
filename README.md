@@ -57,12 +57,12 @@ On rai's curated held-out set (3,126 documents), tokens against the same-size co
 
 | Tokenizer | Tokens per word | vs control |
 |---|---:|---:|
-| `roen-ent-64k` | 1.695 | -0.36% |
-| `roen-ent-128k` | 1.594 | -0.42% |
+| `roen-ent-64k` | 1.693 | -0.48% |
+| `roen-ent-128k` | 1.592 | -0.51% |
 | `roen-sb80m-128k` | 1.413 | -11.74% |
-| `roen-ent-sb-128k` | 1.413 | -11.75% |
+| `roen-ent-sb-128k` | 1.409 | -11.99% |
 
-Transition point (stage-1 vocabulary of the 128k multi-word models), clitic units + multi-word: 112k+16k -10.82%, 96k+32k -11.75%, 80k+48k -11.76%; 96k+32k is used. Whether models learn better from the units is what the proxy ablation in rai-lab tests.
+Transition point (stage-1 vocabulary of the 128k multi-word models), clitic units + multi-word: 112k+16k -10.82%, 96k+32k -11.75%, 80k+48k -11.76%; 96k+32k is used. The `roen-ent-*` models also mark capitalized and all-caps words (`Ajută` -> `w^_` + ` ajută`) where the capital form costs a token more than the mid-sentence form; without these markers: 64k -0.36%, 128k -0.42%, multi-word -11.75%. Whether models learn better from the units is what the proxy ablation in rai-lab tests.
 
 Each model folder contains `tokenizer.json`, `tokenizer_config.json`, `special_tokens_map.json`, the `mix.toml` it was trained on, and a `manifest.json` with the actual per-source shares.
 
