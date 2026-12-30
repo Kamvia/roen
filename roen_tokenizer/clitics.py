@@ -1,18 +1,28 @@
 # File: roen_tokenizer/clitics.py
 """Romanian clitic entities: detect clitic clusters and replace each with one invariant unit.
 
-Two kinds of unit, both from a closed class:
-- proclitic cluster: every hyphen-joined part is a function word (s-a, l-am, într-o, n-am, mi-l,
-  să-și, de-a); the whole cluster becomes one entity;
-- enclitic tail: an open-class host followed by clitics (spune-mi, dându-i-le); the host stays an
-  ordinary word and the tail (-mi, -i-le) becomes one entity.
+Three kinds of unit, all from closed classes:
+- proclitic cluster: every joined part is a function word (s-a, l-am, într-o, n-am, mi-l, să-și,
+  de-a); the whole cluster becomes one unit;
+- enclitic tail: an open-class host followed by clitics (spune-mi, dându-i-le, văzutu-l-am,
+  duce-m-aș); the host stays an ordinary word and the tail (-mi, -i-le, -l-am) becomes one unit;
+- elision prefix: a function word joined to an open-class word whose first sound is dropped or
+  merged (de-aia, pe-acolo, n-are, la-nceput, într-însul); the prefix (de-, n-) becomes one unit
+  and the word stays ordinary text.
 
-An entity is the same unit wherever it appears. What differs between occurrences is carried by
+Which units exist is decided by Romanian grammar, not by frequency: grammar_units() generates
+every well-formed cluster, tail and prefix of the closed class, so a cluster that is rare in the
+training text is still one unit. Clusters seen in the training text but not generated are added
+on top (Inventory.build).
+
+A unit is the same token wherever it appears. What differs between occurrences is carried by
 marker units placed before it, so encoding is lossless:
 - capitalisation: first letter upper (S-a) or all upper (S-A);
 - diacritics missing (si-a for și-a, sa-l for să-l);
-- spacing before a proclitic cluster, when it differs from the default rule (a space, unless the
-  cluster starts the text or follows whitespace or an opening bracket or quote).
+- the joining mark, when it is not the ASCII hyphen: U+2010 hyphen, U+2011 non-breaking hyphen,
+  U+2013 en dash, and for proclitic clusters the apostrophe of the old spelling (s'a, într'o);
+- spacing before a proclitic unit, when it differs from the default rule (a space, unless the
+  unit starts the text or follows whitespace or an opening bracket or quote).
 
 Units are written as private-use-delimited strings (U+E000 ... U+E001), registered as special
 tokens in the tokenizer, so they are never split. Input text containing U+E000 or U+E001 is
@@ -25,50 +35,99 @@ import json
 import re
 import unicodedata
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
+from itertools import product
 from pathlib import Path
 
+FORMAT = "roen-clitic-entities-v2"
 OPEN, CLOSE = "\ue000", "\ue001"
 CEDILLA_TO_COMMA = str.maketrans({"\u015f": "\u0219", "\u015e": "\u0218", "\u0163": "\u021b", "\u0162": "\u021a"})
 STRIP = str.maketrans("ăâîșțĂÂÎȘȚ", "aaistAAIST")
 
-MARK_CAP, MARK_UPPER, MARK_NODIAC, MARK_SPACE, MARK_NOSPACE = "^", "^^", "~", "+", "_"
-MARKERS: tuple[str, ...] = (MARK_CAP, MARK_UPPER, MARK_NODIAC, MARK_SPACE, MARK_NOSPACE)
+HYPHEN = "-"
+APOSTROPHES = ("'", "\u2019")
+DASH_VARIANTS = ("\u2010", "\u2011", "\u2013")
+SEPARATORS = (HYPHEN,) + DASH_VARIANTS + APOSTROPHES
 
-# Function words that may form a proclitic cluster (all parts must be in this set).
+MARK_CAP, MARK_UPPER, MARK_NODIAC, MARK_SPACE, MARK_NOSPACE = "^", "^^", "~", "+", "_"
+MARKERS: tuple[str, ...] = (MARK_CAP, MARK_UPPER, MARK_NODIAC, MARK_SPACE, MARK_NOSPACE) + DASH_VARIANTS + APOSTROPHES
+
+# ---------------------------------------------------------------- closed classes (canonical forms)
+
+ACC = ("m", "te", "l", "i", "ne", "v", "le", "s")            # short accusative / reflexive before an auxiliary
+DAT = ("mi", "ți", "i", "ne", "v", "le", "și")               # short dative before an auxiliary
+DAT2 = ("mi", "ți", "i", "ni", "vi", "li", "și")             # dative before an accusative pronoun
+ACC2 = ("l", "o", "i", "le")                                 # accusative after a dative pronoun
+AUX = ("am", "ai", "a", "ați", "au", "aș", "ar")             # perfect and conditional auxiliaries
+WH = ("ce", "cine", "care", "unde", "cum", "cât", "când", "dacă", "de")
+ART = ("un", "o", "una", "unul", "unei", "unui", "unor")
+PREP_TR = ("într", "dintr", "printr")
+ENC1 = ("mi", "ți", "i", "ne", "vă", "le", "și", "se", "l", "o", "mă", "te", "s", "ni", "vi", "li")
+ENC_DAT = ("mi", "ți", "i", "ne", "vă", "le", "și", "ni", "vi", "li")
+PRON_AUX = ("m", "te", "l", "i", "ne", "v", "le", "s", "mi", "ți", "și")
+# function words that elide into the following open-class word (de-aia, pe-acolo, n-are, la-nceput)
+# The joined word must start with a sound the prefix elides into: a vowel after a one-letter prefix,
+# a / ă / â / î / n after a longer one. So n-gram, p-value, D-Day and de-escalate stay ordinary words.
+PREFIX = ("de", "pe", "la", "ca", "c", "d", "p", "n", "nu", "s", "să", "că", "ce", "într", "dintr", "printr",
+          "din", "prin", "până", "pân", "mi", "ți")
+VOWELS = frozenset("aeiouăâî")
+ELISION_START = frozenset("aăâîn")
+# d-l, d-na, d-ta, p-ța are abbreviations, not elisions
+PREFIX_NOT_BEFORE = {"d": {"l", "na", "ra", "lui", "nei", "nii", "lor", "nul", "ta", "tale", "sa", "voastră", "lui"},
+                     "p": {"ța", "ta"}}
+
+
+def grammar_units() -> set[str]:
+    """Every well-formed proclitic cluster, enclitic tail and elision prefix of the closed class."""
+    pro: set[str] = set()
+    pro |= {f"{p}-{a}" for p, a in product(ACC + DAT, AUX)}                      # m-a, l-au, și-a, v-ați
+    pro |= {f"{d}-{a}" for d, a in product(DAT2, ACC2)}                          # mi-l, ți-o, i-le
+    pro |= {f"n-{a}" for a in AUX + ("o",)}                                      # n-am, n-o
+    pro |= {f"nu-{p}" for p in ("mi", "ți", "i", "l", "s", "și")}                # nu-mi, nu-i, nu-s
+    pro |= {f"să-{p}" for p in ("mi", "ți", "i", "l", "și")} | {"s-o"}           # să-mi, s-o
+    pro |= {f"să-{d}-{a}" for d, a in product(("mi", "ți", "i", "și"), ACC2)}    # să-mi-l
+    pro |= {f"c-{a}" for a in AUX + ("o",)}                                      # c-am, c-o
+    pro |= {f"că-{p}" for p in ("i", "l", "mi", "ți", "s", "și")}                # că-i
+    pro |= {f"{w}-{a}" for w, a in product(WH, AUX + ("i", "s", "e"))}           # ce-ai, care-i, cine-a
+    pro |= {f"{w}-{p}" for w, p in product(WH, ("mi", "ți", "l", "o", "și"))}    # ce-mi, unde-l
+    pro |= {f"{d}-{c}" for d, c in product(("mi", "ți", "i", "vi"), ("e", "s"))}  # mi-e, mi-s
+    pro |= {f"{p}-{a}" for p, a in product(PREP_TR, ART)}                        # într-o, dintr-unul
+    pro |= {f"{p}-{a}" for p, a in product(("de", "pe"), ART + ("a", "al", "ale"))}  # de-a, pe-un
+    inf = ("l", "i", "și", "mi", "ți", "o", "le", "ne", "vă")
+    pro |= {f"a-{p}" for p in inf} | {f"de-a-{p}" for p in inf}                 # a-l, de-a-și (infinitive)
+    pro |= {f"{d}-{a}" for d, a in product(("ne", "v", "le"), ACC2)}            # ne-o, v-o, le-o
+    pro |= {f"și-{p}" for p in ("mi", "ți", "i", "l", "o", "s", "un", "al", "ale")}  # și-mi, și-un (and + clitic)
+    pro |= {f"{w}-n" for w in ("și", "e", "ce", "că", "care", "cine", "unde", "de", "pe", "până", "ca", "la",
+                               "una", "dar", "iar", "sau")}                         # și-n, ce-n (n = în)
+    pro |= {f"{w}-{a}" for w, a in product(("c", "e", "că"), ("un", "o"))}       # c-un, e-o
+    pro |= {f"{p}-{a}" for p, a in product(PREP_TR, ("a", "al", "ai", "ale", "alt", "alta", "alte", "altul"))}
+    pro |= {f"pe-{a}" for a in ("ai", "alt", "alte")}                            # pe-ai tăi
+    enc: set[str] = set()
+    enc |= {f"-{p}" for p in ENC1}                                               # -mi, -l, -te
+    enc |= {f"-{d}-{a}" for d, a in product(ENC_DAT, ACC2)}                      # -mi-l, -i-le, -și-o
+    enc |= {f"-{p}-{a}" for p, a in product(PRON_AUX, AUX)}                      # -l-am, -s-a, -m-aș
+    enc |= {f"-{a}" for a in AUX}                                                # fost-a, dusu-am
+    enc |= {f"-{d}-se" for d in ("mi", "ți", "i", "ni", "vi", "li")}             # dându-i-se (passive)
+    pre = {f"{p}-" for p in PREFIX}
+    return pro | enc | pre
+
+
 PRO_PARTS: frozenset[str] = frozenset(
-    {
-        # weak pronouns (accusative, dative, reflexive), full and short
-        "m", "mă", "mi", "îmi", "te", "ți", "îți", "l", "îl", "i", "îi", "o", "s", "se", "și", "își",
-        "ne", "ni", "v", "vă", "vi", "le", "li",
-        # negation
-        "n", "nu",
-        # auxiliaries: perfect, conditional, future
-        "am", "ai", "a", "ați", "au", "aș", "ar",
-        # particles, complementizers, wh-words
-        "să", "c", "că", "ce", "cine", "care", "unde", "cum", "cât", "când", "dacă", "până", "pân",
-        # prepositions and their short forms (n = în)
-        "de", "pe", "la", "într", "dintr", "printr", "prin", "din",
-        # articles and indefinites
-        "un", "una", "unei", "unui", "unor", "al", "ale", "alt", "alte",
-        # copula short forms (care-i = care e, nu-s = nu sunt)
-        "e",
-    }
+    {p for u in grammar_units() if not u.startswith("-") and not u.endswith("-") for p in u.split("-")}
+    | {"îmi", "îți", "îl", "îi", "își", "mă", "se", "vă", "la", "prin", "din", "alt", "alte", "e"}
 )
-# Clitics that may follow an open-class host (imperative, gerund, nouns with possessive dative).
-# Auxiliaries are excluded so ordinals such as "a II-a" are never split.
-ENC_PARTS: frozenset[str] = frozenset(
-    {"mi", "ți", "i", "l", "o", "le", "ne", "vă", "v", "se", "și", "mă", "te", "ni", "vi", "li", "s"}
-)
-# Diacritic-less spellings restored inside clusters; "ca" is left alone (ca-n = like in).
-RESTORE: dict[str, str] = {
-    p.translate(STRIP): p
-    for p in PRO_PARTS | ENC_PARTS
-    if p.translate(STRIP) != p and p != "că"
-}
+ENC_PARTS: frozenset[str] = frozenset(ENC1 + ENC_DAT + PRON_AUX + AUX + ("se",))
+AUX_SET: frozenset[str] = frozenset(AUX)
+PREFIX_SET: frozenset[str] = frozenset(PREFIX)
+ALL_PARTS = PRO_PARTS | ENC_PARTS | PREFIX_SET
+# A diacritic-less spelling is restored only when it is not itself a valid part (ca stays ca).
+RESTORE: dict[str, str] = {p.translate(STRIP): p for p in ALL_PARTS
+                           if p.translate(STRIP) != p and p.translate(STRIP) not in ALL_PARTS - {"ca"}}
 ROMAN = re.compile(r"^[IVXLCDM]+$")
-HYPHENATED = re.compile(r"(?<![\w\-])[^\W\d_]+(?:-[^\W\d_]+)+(?![\w\-])")
+_SEP_CLASS = "".join(re.escape(s) for s in SEPARATORS)
+JOINED = re.compile(rf"(?<![\w{_SEP_CLASS}])[^\W\d_]+(?:[{_SEP_CLASS}][^\W\d_]+)+(?![\w{_SEP_CLASS}])")
+SPLIT = re.compile(rf"[{_SEP_CLASS}]")
 OPENERS = frozenset("([{„\"«'“‘")
 UNIT = re.compile(OPEN + r"([^" + OPEN + CLOSE + r"]+)" + CLOSE)
 
@@ -129,28 +188,87 @@ def _apply_case(text: str, case: str) -> str:
 
 @dataclass(frozen=True)
 class Match:
-    start: int          # offset of the entity surface in the text
+    start: int          # offset of the unit's surface in the text
     end: int
-    canonical: str      # "s-a" (proclitic) or "-mi-l" (enclitic tail)
+    canonical: str      # "s-a" (proclitic), "-mi-l" (enclitic tail) or "de-" (elision prefix)
     case: str
     nodiac: str
-    proclitic: bool
+    proclitic: bool     # True for proclitic clusters and elision prefixes (spacing rule applies)
+    sep: str = HYPHEN   # joining mark as written
 
 
-def find_clusters(text: str) -> list[Match]:
-    """Clitic units in normalized text, left to right, non-overlapping."""
+def _markers_for(surface: str, canonical: str) -> tuple[str, str] | None:
+    case, nod = _case_marker(surface), _diacritic_marker(surface, canonical)
+    if case is None or nod is None:
+        return None
+    return case, nod
+
+
+def _always(_: str) -> bool:
+    return True
+
+
+def find_clusters(text: str, known: Callable[[str], bool] | None = None) -> list[Match]:
+    """Clitic units in normalized text, left to right, non-overlapping.
+
+    known: which canonical units may be used (an inventory); None accepts every well-formed
+    candidate (used to count clusters when building an inventory). Per joined word the first
+    that applies wins: whole proclitic cluster, then elision prefix, then enclitic tail.
+    """
+    ok = known or _always
     found: list[Match] = []
-    for m in HYPHENATED.finditer(text):
+    for m in JOINED.finditer(text):
         surface = m.group(0)
-        parts = surface.split("-")
-        pro = _canonical_parts(parts, PRO_PARTS)
-        if pro is not None:
-            canonical = "-".join(pro)
-            case, nod = _case_marker(surface), _diacritic_marker(surface, canonical)
-            if case is not None and nod is not None:
-                found.append(Match(m.start(), m.end(), canonical, case, nod, True))
+        seps = set(SPLIT.findall(surface))
+        if len(seps) != 1:
             continue
-        # enclitic tail: longest run of trailing parts in ENC_PARTS, host keeps at least one part
+        sep = seps.pop()
+        parts = SPLIT.split(surface)
+        if any(len(a) == 0 for a in parts):
+            continue
+        # 1. whole proclitic cluster; adjacent repeated parts (la-la-la) are not clitics
+        # (as written first: ca-n is "ca în"; restored second: ca-i is "că-i" without diacritics)
+        exact = [p.lower() for p in parts]
+        exact_ok = all(p in PRO_PARTS for p in exact) and (ok("-".join(exact)) if known else "-".join(exact) in GRAMMAR)
+        restored = [RESTORE.get(p, p) for p in exact]
+        pro = exact if exact_ok else restored if all(p in PRO_PARTS for p in restored) else None
+        if pro is not None and all(a != b for a, b in zip(pro, pro[1:])):
+            canonical = "-".join(pro)
+            mk = _markers_for(surface.replace(sep, "-"), canonical)
+            if mk is not None and ok(canonical):
+                found.append(Match(m.start(), m.end(), canonical, *mk, True, sep))
+                continue
+        if sep in APOSTROPHES:
+            continue  # the old apostrophe spelling is recognised for whole proclitic clusters only
+        # 2. elision prefix: longest leading run that is a known proclitic unit or a prefix word
+        hit = None
+        for k in range(len(parts) - 1, 0, -1):
+            lead = _canonical_parts(parts[:k], PRO_PARTS | PREFIX_SET)
+            rest = parts[k:]
+            if lead is None or any(r.lower() == lead[-1] for r in rest):
+                continue  # la-la-la is not an elision
+            if k == 1 and lead[0] not in PREFIX_SET:
+                continue
+            first = rest[0][0].lower()
+            if first not in (VOWELS if len(lead[-1]) == 1 else ELISION_START):
+                continue
+            if known is not None and _canonical_parts(rest, PRO_PARTS) is not None and ok("-".join(lead + [
+                    p.lower() for p in rest])):
+                continue
+            if rest[0].lower() in PREFIX_NOT_BEFORE.get(lead[0], ()):
+                continue
+            canonical = "-".join(lead) + "-"
+            if known is None and k > 1 and canonical[:-1] not in GRAMMAR:
+                continue
+            lead_surface = sep.join(parts[:k]) + sep
+            mk = _markers_for(lead_surface.replace(sep, "-"), canonical)
+            if mk is not None and ok(canonical):
+                hit = Match(m.start(), m.start() + len(lead_surface), canonical, *mk, True, sep)
+                break
+        if hit is not None:
+            found.append(hit)
+            continue
+        # 3. enclitic tail: longest trailing run of clitic parts, host keeps at least one part
         k = len(parts)
         while k > 1 and _canonical_parts([parts[k - 1]], ENC_PARTS) is not None:
             k -= 1
@@ -159,22 +277,31 @@ def find_clusters(text: str) -> list[Match]:
         host = parts[k - 1]
         if ROMAN.match(host) or len(host) < 2:
             continue
-        tail_parts = _canonical_parts(parts[k:], ENC_PARTS)
-        if tail_parts is None:
-            continue
-        tail_surface = "-" + "-".join(parts[k:])
-        canonical = "-" + "-".join(tail_parts)
-        case, nod = _case_marker(tail_surface), _diacritic_marker(tail_surface, canonical)
-        if case is None or nod is None:
-            continue
-        start = m.start() + len("-".join(parts[:k]))
-        found.append(Match(start, m.end(), canonical, case, nod, False))
+        for j in range(k, len(parts)):  # shorten the tail until it is known
+            tail_parts = _canonical_parts(parts[j:], ENC_PARTS)
+            if tail_parts is None:
+                continue
+            if all(p in AUX_SET for p in tail_parts):  # bare auxiliary: only after a participle (dusu-am, fost-a)
+                hl = parts[j - 1].lower()
+                if not (hl.endswith("u") or hl == "fost") or ROMAN.match(parts[j - 1]):
+                    continue
+            tail_surface = "-" + "-".join(parts[j:])
+            canonical = "-" + "-".join(tail_parts)
+            mk = _markers_for(tail_surface, canonical)
+            if mk is None or not ok(canonical):
+                continue
+            start = m.start() + len(sep.join(parts[:j]))
+            found.append(Match(start, m.end(), canonical, *mk, False, sep))
+            break
     return found
 
 
 def _default_space(prev: str | None) -> bool:
-    """Whether a proclitic entity is preceded by a space when no marker says otherwise."""
+    """Whether a proclitic unit is preceded by a space when no marker says otherwise."""
     return prev is not None and not prev.isspace() and prev not in OPENERS
+
+
+GRAMMAR: frozenset[str] = frozenset(grammar_units())
 
 
 @dataclass
@@ -193,27 +320,32 @@ class Inventory:
         return [unit(m) for m in MARKERS] + [unit(e) for e in self.entities]
 
     def save(self, path: Path) -> None:
-        payload = {"format": "roen-clitic-entities-v1", "markers": list(MARKERS), "entities": self.entities,
-                   "counts": self.counts}
+        payload = {"format": FORMAT, "markers": list(MARKERS), "entities": self.entities, "counts": self.counts}
         path.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
     @classmethod
     def load(cls, path: Path) -> "Inventory":
         data = json.loads(path.read_text(encoding="utf-8"))
-        if data.get("format") != "roen-clitic-entities-v1" or tuple(data.get("markers", ())) != MARKERS:
+        if data.get("format") != FORMAT or tuple(data.get("markers", ())) != MARKERS:
             raise ValueError(f"unsupported entity inventory: {path}")
         entities = data["entities"]
         if not all(isinstance(e, str) and e and OPEN not in e and CLOSE not in e for e in entities):
             raise ValueError(f"invalid entity in {path}")
+        if len(set(entities)) != len(entities):
+            raise ValueError(f"duplicate entity in {path}")
         return cls(entities, data.get("counts", {}))
 
     @classmethod
-    def build(cls, texts: Iterable[str], min_count: int, max_entities: int) -> "Inventory":
+    def build(cls, texts: Iterable[str], min_count: int = 20, grammar: bool = True) -> "Inventory":
+        """Grammar units (all of them, whatever their frequency) plus well-formed units seen in the
+        texts at least min_count times with an ASCII hyphen. Ordered by frequency, then by name."""
         counts: Counter[str] = Counter()
         for t in texts:
-            counts.update(m.canonical for m in find_clusters(normalize(t)))
-        kept = [(e, n) for e, n in counts.most_common() if n >= min_count][:max_entities]
-        return cls([e for e, _ in kept], {e: n for e, n in kept})
+            counts.update(m.canonical for m in find_clusters(normalize(t)) if m.sep == HYPHEN)
+        keep = set(GRAMMAR) if grammar else set()
+        keep |= {e for e, n in counts.items() if n >= min_count}
+        ordered = sorted(keep, key=lambda e: (-counts.get(e, 0), e))
+        return cls(ordered, {e: counts.get(e, 0) for e in ordered})
 
 
 class UnsafeInputError(ValueError):
@@ -221,15 +353,13 @@ class UnsafeInputError(ValueError):
 
 
 def preprocess(text: str, inv: Inventory) -> str:
-    """Normalized text with clitic clusters replaced by marker and entity units (lossless)."""
+    """Normalized text with clitic units replaced by marker and entity units (lossless)."""
     if OPEN in text or CLOSE in text:
         raise UnsafeInputError("input contains reserved private-use characters U+E000/U+E001")
     text = normalize(text)
     out: list[str] = []
     pos = 0
-    for m in find_clusters(text):
-        if m.canonical not in inv:
-            continue
+    for m in find_clusters(text, inv.__contains__):
         prefix = text[pos:m.start]
         markers: list[str] = []
         if m.proclitic:
@@ -245,6 +375,8 @@ def preprocess(text: str, inv: Inventory) -> str:
             markers.append(m.case)
         if m.nodiac:
             markers.append(m.nodiac)
+        if m.sep != HYPHEN:
+            markers.append(m.sep)
         out.append("".join(unit(x) for x in markers) + unit(m.canonical))
         pos = m.end
     out.append(text[pos:])
@@ -272,6 +404,9 @@ def postprocess(text: str) -> str:
             surface = surface.translate(STRIP)
         case = MARK_UPPER if MARK_UPPER in pending else MARK_CAP if MARK_CAP in pending else ""
         surface = _apply_case(surface, case)
+        sep = next((p for p in pending if p in DASH_VARIANTS or p in APOSTROPHES), HYPHEN)
+        if sep != HYPHEN:
+            surface = surface.replace(HYPHEN, sep)
         if not content.startswith("-"):
             space = _default_space(last)
             if MARK_SPACE in pending:

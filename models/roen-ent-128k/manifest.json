@@ -5,7 +5,7 @@
   "normalizer": "ro",
   "min_frequency": 2,
   "special_tokens": 128,
-  "entity_units": 255,
+  "entity_units": 599,
   "entity_skipped_docs": 0,
   "layout_docs": 2900,
   "layout_chars": 1732309,
