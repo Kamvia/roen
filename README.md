@@ -98,33 +98,44 @@ rai rows come from rai's published gate report, where English, code and maths we
 - Neurograf, trained on Romanian only, is the strongest at its size on Romanian prose (wiki 3.90). Its legal score drops because it has no whitespace-run tokens and the legal annexes are space-aligned tables.
 - The code held-out set comes from the same source as the code training data (disjoint documents), so code numbers are probably slightly optimistic compared with code in general.
 
-## BPE vs Unigram on Romanian
+## Tokenization approaches for a Romanian LLM
 
-Unigram (the SentencePiece algorithm) is often recommended for morphologically rich languages. To test that, the same data was tokenized by BPE and Unigram at two sizes, with identical normalizer, pre-tokenizer and 150M-character sample, plus a SentencePiece Unigram trained with the `sentencepiece` library (Llama-style settings: full character coverage, byte fallback, one digit per piece). These comparison models are in [`models/compare/`](models/compare).
+Five approaches were compared on the same 150M-character samples, with identical normalizer, pre-tokenizer and byte-level alphabet (models in [`models/compare/`](models/compare)):
 
-**Morphology** ([`reports/morph_ro.txt`](reports/morph_ro.txt)): 2,484 inflected word types from the rai curated set whose stem also occurs on its own (`articol|ul`, `drum|urilor`, `condiții|le`; 76,572 occurrences). *Aligned* is the share of split words whose every cut falls on a morpheme boundary; *bad cuts* is the share of all test words cut inside a morpheme.
+- **BPE**: the roen default.
+- **Unigram**: the SentencePiece algorithm, trained in the roen pipeline and with the `sentencepiece` library.
+- **Morphology-aware Unigram**: Unigram whose candidate vocabulary also contains Romanian inflectional endings (from the UD Romanian-RRT train/dev splits) and stems induced from the corpus, re-estimated by Viterbi training.
+- **Hybrid**: the morphology-aware candidates plus the most frequent whole words. Common forms stay single tokens; a rarer word can fall back to stem + ending. Nothing forces a token to be a morpheme: all pieces compete on usage.
+- **Control**: the same re-estimation with no morphological candidates, to separate the effect of morphology from that of the training procedure.
 
-| Tokenizer | Vocab | Kept whole | Aligned (of split) | Bad cuts | ro tok/word |
-|---|---:|---:|---:|---:|---:|
-| Unigram 96k (ro-en-code-math) | 96k | 52.5% | **94.0%** | **2.9%** | 1.885 |
-| SentencePiece Unigram 32k (ro) | 32k | 76.6% | 84.5% | 3.6% | 2.175 |
-| `roen-code-math-128k` (BPE) | 128k | **94.8%** | 17.4% | 4.3% | **1.584** |
-| Neurograf (BPE) | 80k | 95.0% | 9.1% | 4.6% | 1.952 |
-| Unigram 32k (ro) | 32k | 50.3% | 87.9% | 6.0% | 2.003 |
-| BPE 96k (same 150M sample) | 96k | 91.5% | 19.4% | 6.9% | 1.626 |
-| BPE 32k (ro) | 32k | 77.8% | 13.8% | 19.1% | 1.787 |
-| Salamandra | 256k | 49.3% | 35.1% | 32.9% | 1.856 |
-| GPT-OSS | 200k | 5.0% | 41.0% | 56.0% | 2.063 |
-| Llama 3 | 128k | 0.1% | 28.7% | 71.2% | 2.337 |
+**Gold morphology** ([`reports/morph_ud.txt`](reports/morph_ud.txt)): 2,582 noun, adjective and verb forms from the UD Romanian-RRT **test** split (3,651 occurrences), split into stem | ending from their lemma (`articol|ul`, `produs|ele`, `trec|ut`). *Bad cuts*: words cut inside the stem or not at the stem boundary. Tokens per word is on the full rai curated set ([`reports/bench_ro_algorithms.txt`](reports/bench_ro_algorithms.txt)).
 
-The last column is tokens per word on the full rai curated set ([`reports/bench_ro_algorithms.txt`](reports/bench_ro_algorithms.txt)).
+| Tokenizer | Vocab | Kept whole | Bad cuts (gold) | ro tok/word |
+|---|---:|---:|---:|---:|
+| Hybrid 96k (ro-en-code-math) | 96k | 76.9% | **11.5%** | 1.793 |
+| `roen-code-math-128k` (BPE) | 128k | **85.4%** | 12.8% | **1.584** |
+| Neurograf (BPE) | 80k | 85.1% | 13.3% | 1.952 |
+| `roen-code-math-96k` (BPE) | 96k | 81.0% | 16.4% | 1.619 |
+| BPE 96k (same 150M sample) | 96k | 79.0% | 18.2% | 1.626 |
+| Hybrid 32k (ro) | 32k | 68.1% | 18.8% | 1.943 |
+| SentencePiece Unigram 32k (ro) | 32k | 66.3% | 19.6% | 2.175 |
+| Unigram 96k (ro-en-code-math) | 96k | 50.5% | 21.7% | 1.885 |
+| Unigram 32k (ro) | 32k | 47.2% | 25.1% | 2.003 |
+| Morphology-aware Unigram 32k (ro) | 32k | 49.0% | 25.1% | 1.994 |
+| Control (re-estimated, no morphology) 32k | 32k | 49.1% | 25.4% | 1.999 |
+| BPE 32k (ro) | 32k | 64.9% | 30.8% | 1.787 |
+| Salamandra | 256k | 39.2% | 48.4% | 1.856 |
+| GPT-OSS | 200k | 9.7% | 72.2% | 2.063 |
 
-- **Unigram cuts in the right places:** 84–94% of its splits fall on morpheme boundaries, against 14–21% for BPE. At 32k it makes far fewer bad cuts than BPE (3.6% vs 19.1%).
-- **BPE cuts less often:** at 96k–128k it keeps 92–95% of inflected words whole, so its bad-cut rate (4–7%) is close to Unigram's even though its cuts are usually not morphological.
-- **Unigram costs 12–16% more tokens** on Romanian on the same data (2.003 vs 1.787 tokens/word at 32k, 1.885 vs 1.626 at 96k). The SentencePiece 32k costs 22% more than BPE 32k: it has no whitespace-run tokens (legal tables at 2.76 chars/token) and no cedilla mapping at encode time.
-- The morphology test is a heuristic: it covers noun endings only (`-ul`, `-le`, `-uri`, `-lor`, `-ului`, `-ilor`, `-elor`, `-urilor`) and validates stems by their presence as standalone words.
+**Findings**
 
-**Conclusion:** Unigram gives more linguistic segmentation; BPE gives 12–16% fewer tokens, which means proportionally less training and inference compute. roen keeps BPE; a Unigram variant can be trained with `--model unigram` where segmentation quality matters more than compression.
+1. **Morphological seeding alone does nothing.** The morphology-aware Unigram scores the same as standard Unigram and as the control (25.1% vs 25.1% vs 25.4% bad cuts). Unigram already discovers Romanian endings on its own.
+2. **The hybrid is the best morphological tokenizer.** At 96k it has the fewest bad cuts of any tokenizer tested (11.5%), and it beats plain Unigram on both axes: fewer bad cuts and 4.9% fewer tokens.
+3. **Morphology still costs tokens.** The 96k hybrid uses 10.3% more tokens than BPE on the same data on Romanian, 7.6% more on English, and is 17% less efficient on code. At 32k the gap is 8.7%.
+4. **Vocabulary size matters more than the algorithm.** BPE at 128k keeps 85% of inflected forms whole and reaches 12.8% bad cuts with the best compression, almost matching the 96k hybrid.
+5. **Unigram's reputation comes from noun endings.** On a narrower noun-only heuristic ([`reports/morph_ro.txt`](reports/morph_ro.txt)) Unigram looks much better (2.9% bad cuts at 96k); on the gold test with verbs and adjectives, its advantage disappears.
+
+**Recommendation:** for a Romanian LLM, use BPE at 96k–128k (`roen-code-math-128k`). Its morphology is close to the best, and it uses 10% fewer tokens, which is 10% less training and inference compute. The 96k hybrid is the only alternative worth testing further, and only with a model-level experiment: train two small models (e.g. 150M parameters) at equal compute, one per tokenizer, and compare bits per character on Romanian held-out text. Tokenizer metrics alone cannot decide whether 1.3 points fewer bad cuts are worth 10% more tokens.
 
 ## English benchmark
 
@@ -240,6 +251,15 @@ python -I roen_tokenizer/train_spm.py --mix mixes/ro.toml --vocab-size 32000 --o
 python -I roen_tokenizer/morph_ro.py --rai /path/to/rai mine=models/my-unigram-32k/tokenizer.json spm=models/my-spm-32k/spm.model
 ```
 
+Morphology-aware Unigram and hybrid (needs a clone of [UD Romanian-RRT](https://github.com/UniversalDependencies/UD_Romanian-RRT); only its train and dev splits are used for training):
+
+```bash
+git clone --depth 1 https://github.com/UniversalDependencies/UD_Romanian-RRT data/UD_Romanian-RRT
+python -I roen_tokenizer/train_morph.py --mix mixes/ro.toml --ud data/UD_Romanian-RRT --vocab-size 32000 --out models/my-morph-32k
+python -I roen_tokenizer/train_morph.py --mix mixes/ro.toml --ud data/UD_Romanian-RRT --vocab-size 32000 --whole-words 20000 --out models/my-hybrid-32k
+python -I roen_tokenizer/morph_ud.py --ud data/UD_Romanian-RRT hybrid=models/my-hybrid-32k/tokenizer.json
+```
+
 `--pattern` selects number splitting (`o200k`: one digit per token; `o200k-d3`: groups of up to three). `--normalizer` is `ro` (NFC + cedilla mapping), `nfc` or `none`.
 
 Run from the repository root so relative data paths in mix files resolve. `check_models.py` verifies, for every model, the special-token IDs, exact round-trip (Romanian, English, code, tables, emoji, CJK), cedilla mapping, one-digit splitting and whitespace-run cost.
@@ -273,7 +293,10 @@ roen_tokenizer/
   superbpe.py        stage 2 of a multi-word (SuperBPE-style) tokenizer
   bench.py           Romanian benchmark (rai held-out set)
   bench_sets.py      benchmark on any held-out JSONL sets
-  morph_ro.py        Romanian morphological alignment test
+  morph_ro.py        Romanian morphology heuristic (noun endings, rai held-out set)
+  morph_ud.py        Romanian gold morphology test (UD Romanian-RRT test split)
+  ro_morph.py        stem | ending splits and ending lexicon from UD treebanks
+  train_morph.py     morphology-aware Unigram and hybrid tokenizers
   train_spm.py       SentencePiece training from a mix file
   loader.py          loads tokenizer.json or SentencePiece .model files
 data_prep/
@@ -284,7 +307,7 @@ data_prep/
   prep_ro.py         normalization and held-out overlap removal
   fetch_baselines.py comparison tokenizers
 mixes/               training-mix files
-models/              trained tokenizers (models/compare: BPE vs Unigram comparison models)
+models/              trained tokenizers (models/compare: Romanian algorithm comparison models)
 reports/             benchmark results
 tests/               model checks
 ```
@@ -303,4 +326,5 @@ Code and trained tokenizers are released under the [MIT License](LICENSE). The b
 
 - Romanian held-out evaluation set from [rai](https://github.com/pax-k/rai) (`eval/tokenizer/`, CC BY-SA 4.0; derived from Romanian Wikipedia and Wikisource).
 - Training data: [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2), [FineWeb-Edu](https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu), [FineMath](https://huggingface.co/datasets/HuggingFaceTB/finemath) and [codeparrot-clean](https://huggingface.co/datasets/codeparrot/codeparrot-clean). Check each dataset's licence before redistributing derived data.
+- Romanian morphology from [UD Romanian-RRT](https://github.com/UniversalDependencies/UD_Romanian-RRT) (CC BY-SA 4.0): endings from the train and dev splits, the gold test from the test split. The treebank is not included in this repository.
 - Built with Hugging Face [`tokenizers`](https://github.com/huggingface/tokenizers).

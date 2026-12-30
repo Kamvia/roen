@@ -191,6 +191,35 @@
    ]
   },
   {
+   "name": "roen-hybrid-96k",
+   "vocab": 95989,
+   "ro_tokens_per_word": 1.793,
+   "ro_tokens": {
+    "wiki": 1432274,
+    "books": 559572,
+    "legal": 937352
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.506,
+    "books": 3.591,
+    "legal": 4.348
+   },
+   "en_tokens_per_word": 1.439,
+   "extra_chars_per_token": {
+    "code": 3.223,
+    "math": 3.052
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
+   "probe_tokens": [
+    4,
+    11,
+    2,
+    2,
+    5
+   ]
+  },
+  {
    "name": "salamandra",
    "vocab": 256000,
    "ro_tokens_per_word": 1.8559,
@@ -249,6 +278,35 @@
    ]
   },
   {
+   "name": "ro-hybrid-32k",
+   "vocab": 31997,
+   "ro_tokens_per_word": 1.9433,
+   "ro_tokens": {
+    "wiki": 1566476,
+    "books": 594195,
+    "legal": 1014085
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.206,
+    "books": 3.382,
+    "legal": 4.019
+   },
+   "en_tokens_per_word": 2.1466,
+   "extra_chars_per_token": {
+    "code": 2.152,
+    "math": 2.223
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
+   "probe_tokens": [
+    5,
+    11,
+    2,
+    3,
+    10
+   ]
+  },
+  {
    "name": "neurograf-80k",
    "vocab": 80192,
    "ro_tokens_per_word": 1.9524,
@@ -275,6 +333,64 @@
     6,
     2,
     7
+   ]
+  },
+  {
+   "name": "ro-morph-unigram-32k",
+   "vocab": 31995,
+   "ro_tokens_per_word": 1.994,
+   "ro_tokens": {
+    "wiki": 1598159,
+    "books": 607493,
+    "legal": 1051971
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.142,
+    "books": 3.308,
+    "legal": 3.874
+   },
+   "en_tokens_per_word": 2.1567,
+   "extra_chars_per_token": {
+    "code": 2.15,
+    "math": 2.212
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
+   "probe_tokens": [
+    5,
+    11,
+    2,
+    2,
+    10
+   ]
+  },
+  {
+   "name": "ro-reest-unigram-32k",
+   "vocab": 32000,
+   "ro_tokens_per_word": 1.9986,
+   "ro_tokens": {
+    "wiki": 1601471,
+    "books": 611106,
+    "legal": 1052509
+   },
+   "ro_chars_per_token": {
+    "wiki": 3.136,
+    "books": 3.289,
+    "legal": 3.872
+   },
+   "en_tokens_per_word": 2.1783,
+   "extra_chars_per_token": {
+    "code": 2.148,
+    "math": 2.196
+   },
+   "lossy_docs": 0,
+   "checked_docs": 500,
+   "probe_tokens": [
+    5,
+    11,
+    2,
+    2,
+    10
    ]
   },
   {

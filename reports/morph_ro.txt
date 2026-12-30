@@ -1,10 +1,14 @@
 test words: 2484 types, 76572 occurrences; examples: articol|ul, caz|ul, drept|ul, alineat|ul, timp|ul, condiții|le, state|le, nume|le
 
 tokenizer                    vocab   whole  aligned  bad cuts  tok/word
+roen-hybrid-96k              95989   91.3%    80.2%      1.7%     1.106
 roen-unigram-96k             96000   52.5%    94.0%      2.9%     1.481
 ro-spm-unigram-32k           32000   76.6%    84.5%      3.6%     1.251
 roen-code-math-128k         128000   94.8%    17.4%      4.3%     1.057
 neurograf-80k                80192   95.0%     9.1%      4.6%     1.058
+ro-morph-unigram-32k         31995   53.7%    89.8%      4.7%     1.495
+ro-reest-unigram-32k         32000   53.8%    89.8%      4.7%     1.497
+ro-hybrid-32k                31997   80.6%    73.9%      5.1%     1.246
 ro-unigram-32k               32000   50.3%    87.9%      6.0%     1.537
 roen-code-math-96k           96000   91.8%    21.5%      6.4%     1.089
 roen-bpe-96k-150m            96000   91.5%    19.4%      6.9%     1.092

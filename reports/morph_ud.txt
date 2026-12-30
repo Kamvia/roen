@@ -1,0 +1,20 @@
+gold test items: 2582 types, 3651 occurrences; examples: vedere|a, membr|e, chimic|e, trec|ut, trebui|e, articol|ul, anex|a, caz|ul, parte|a, produs|ele
+
+tokenizer                    vocab   whole  aligned  bad cuts  tok/word
+roen-hybrid-96k              95989   76.9%    50.4%     11.5%     1.319
+roen-code-math-128k         128000   85.4%    12.7%     12.8%     1.173
+neurograf-80k                80192   85.1%    11.0%     13.3%     1.181
+roen-code-math-96k           96000   81.0%    13.5%     16.4%     1.227
+roen-bpe-96k-150m            96000   79.0%    13.7%     18.2%     1.250
+ro-hybrid-32k                31997   68.1%    41.1%     18.8%     1.495
+ro-spm-unigram-32k           32000   66.3%    41.9%     19.6%     1.443
+roen-unigram-96k             96000   50.5%    56.1%     21.7%     1.556
+ro-unigram-32k               32000   47.2%    52.5%     25.1%     1.659
+ro-morph-unigram-32k         31995   49.0%    50.8%     25.1%     1.650
+ro-reest-unigram-32k         32000   49.1%    50.0%     25.4%     1.651
+ro-bpe-32k                   32000   64.9%    12.0%     30.8%     1.440
+salamandra                  256000   39.2%    20.3%     48.4%     1.775
+gpt-oss                     200019    9.7%    20.0%     72.2%     2.440
+llama3-smollm3              128256    3.6%    15.8%     81.1%     2.900
+
+whole: kept as one token; aligned: split words cut at stem|ending and not inside the stem; bad cuts: test words split but not aligned; tok/word: tokens per test word (occurrence-weighted)

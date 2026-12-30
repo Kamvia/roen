@@ -1,0 +1,36 @@
+{
+  "vocab_size": 31997,
+  "model": "unigram-hybrid",
+  "pattern": "o200k",
+  "normalizer": "ro",
+  "special_tokens": 128,
+  "candidates": {
+    "statistical": 48000,
+    "endings": 73,
+    "stems": 25000,
+    "whole_words": 20000
+  },
+  "kept": {
+    "endings": 73,
+    "stems": 7742,
+    "whole_words": 19359
+  },
+  "layout_docs": 20000,
+  "layout_chars": 11960965,
+  "word_types": 787967,
+  "word_tokens": 31604323,
+  "mix_sha256": "4783efbaaf8d592f632ca8bcd002e54d26c2bc9070503764ed983bc18906d12e",
+  "max_chars": 150000000,
+  "on_exhausted": "stop",
+  "sources": [
+    {
+      "name": "ro-web",
+      "path": "data/ro_train.jsonl",
+      "target_share": 1.0,
+      "actual_share": 1.0,
+      "chars": 150025510,
+      "docs": 42735,
+      "exhausted": false
+    }
+  ]
+}

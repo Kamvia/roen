@@ -13,6 +13,14 @@
  "test_word_occurrences": 76572,
  "rows": [
   {
+   "name": "roen-hybrid-96k",
+   "vocab": 95989,
+   "whole": 0.9131,
+   "aligned_of_split": 0.8022,
+   "bad_cuts": 0.0172,
+   "tokens_per_word": 1.1061
+  },
+  {
    "name": "roen-unigram-96k",
    "vocab": 96000,
    "whole": 0.5247,
@@ -43,6 +51,30 @@
    "aligned_of_split": 0.0913,
    "bad_cuts": 0.0457,
    "tokens_per_word": 1.0576
+  },
+  {
+   "name": "ro-morph-unigram-32k",
+   "vocab": 31995,
+   "whole": 0.5367,
+   "aligned_of_split": 0.8985,
+   "bad_cuts": 0.047,
+   "tokens_per_word": 1.4954
+  },
+  {
+   "name": "ro-reest-unigram-32k",
+   "vocab": 32000,
+   "whole": 0.5376,
+   "aligned_of_split": 0.8982,
+   "bad_cuts": 0.0471,
+   "tokens_per_word": 1.4968
+  },
+  {
+   "name": "ro-hybrid-32k",
+   "vocab": 31997,
+   "whole": 0.8056,
+   "aligned_of_split": 0.7393,
+   "bad_cuts": 0.0507,
+   "tokens_per_word": 1.2455
   },
   {
    "name": "ro-unigram-32k",
