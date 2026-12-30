@@ -44,6 +44,17 @@ Unigram experiment (ro 70% / en 30%, an 80M-character slice of the `roen-*` mix,
 
 On rai's curated Romanian held-out set, SentencePiece Unigram uses about 6% more tokens per word than BPE trained on the same data, and byte-level Unigram about 17% more.
 
+Clitic entities (experimental): `roen-ent-{64k,128k}` are the `roen-bpe80m-*` setup with Romanian clitic clusters (`s-a`, `l-am`, `într-o`, `spune-mi`) replaced before tokenization by one invariant unit each, plus marker units for capitals, missing diacritics and spacing, so `S-a`, `s-a` and `si-a` share one entity and text round-trips exactly. Use them through the wrapper, not the bare `tokenizer.json`:
+
+```python
+from roen_tokenizer.clitics import EntityTokenizer
+tok = EntityTokenizer.from_dir(Path("models/roen-ent-64k"))
+ids = tok.encode("S-a dus și l-am văzut.")
+tok.decode(ids)
+```
+
+Inventory: `roen_tokenizer/build_entities.py` (250 entities from the 80M slice); training: `train.py --entities`. On rai's curated held-out set they use 0.4% fewer tokens than `roen-bpe80m-*` overall and 1.2% fewer on sentences with clitics; whether models learn better from them is what the proxy ablation in rai-lab tests.
+
 Each model folder contains `tokenizer.json`, `tokenizer_config.json`, `special_tokens_map.json`, the `mix.toml` it was trained on, and a `manifest.json` with the actual per-source shares.
 
 ## Quick start

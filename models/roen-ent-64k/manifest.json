@@ -1,0 +1,35 @@
+{
+  "vocab_size": 64000,
+  "model": "bpe",
+  "pattern": "o200k",
+  "normalizer": "ro",
+  "min_frequency": 2,
+  "special_tokens": 128,
+  "entity_units": 255,
+  "entity_skipped_docs": 0,
+  "layout_docs": 2900,
+  "layout_chars": 1732309,
+  "mix_sha256": "f95444058fe69eb19fdbe2c918bf5b533e2282ee17d1cd51346695219b2c07ca",
+  "max_chars": 80000000,
+  "on_exhausted": "stop",
+  "sources": [
+    {
+      "name": "ro-web",
+      "path": "data/ro_train.jsonl",
+      "target_share": 0.7,
+      "actual_share": 0.6993,
+      "chars": 55946089,
+      "docs": 11570,
+      "exhausted": false
+    },
+    {
+      "name": "en-edu",
+      "path": "data/en_train.jsonl",
+      "target_share": 0.3,
+      "actual_share": 0.3007,
+      "chars": 24056195,
+      "docs": 5005,
+      "exhausted": false
+    }
+  ]
+}
