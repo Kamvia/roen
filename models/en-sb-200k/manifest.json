@@ -1,0 +1,58 @@
+{
+  "vocab_size": 199999,
+  "pattern": "o200k-d3",
+  "normalizer": "none",
+  "special_tokens": 128,
+  "stage1_vocab_size": 180000,
+  "stage2": {
+    "merges": 20000,
+    "new_tokens": 19999,
+    "max_words": 4,
+    "min_frequency": 2,
+    "pattern": "\\s*[\\r\\n]+|\\p{N}{1,3}|[^\\S\\r\\n]{2,}|(?:[^\\S\\r\\n]?[^\\s\\p{N}]+)+|\\s",
+    "phrases": 1696279,
+    "phrase_tokens": 29262705,
+    "alphabet": 166952,
+    "mix_sha256": "fc8145129f2ad3364d3472fab91ca0dfb6d2a3511d462cc478a553ea267f02a8",
+    "max_chars": 150000000,
+    "on_exhausted": "stop",
+    "sources": [
+      {
+        "name": "en-web",
+        "path": "data/web_train.jsonl",
+        "target_share": 0.5,
+        "actual_share": 0.5,
+        "chars": 75003359,
+        "docs": 23978,
+        "exhausted": false
+      },
+      {
+        "name": "en-edu",
+        "path": "data/en_train.jsonl",
+        "target_share": 0.25,
+        "actual_share": 0.25,
+        "chars": 37501071,
+        "docs": 7329,
+        "exhausted": false
+      },
+      {
+        "name": "code",
+        "path": "data/code_train_en.jsonl",
+        "target_share": 0.15,
+        "actual_share": 0.15,
+        "chars": 22502997,
+        "docs": 2239,
+        "exhausted": false
+      },
+      {
+        "name": "math",
+        "path": "data/math_train_en.jsonl",
+        "target_share": 0.1,
+        "actual_share": 0.1,
+        "chars": 14999307,
+        "docs": 3077,
+        "exhausted": false
+      }
+    ]
+  }
+}

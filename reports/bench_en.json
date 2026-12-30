@@ -45,6 +45,39 @@
  ],
  "rows": [
   {
+   "name": "en-sb-200k",
+   "vocab": 199999,
+   "tokens": {
+    "web": 1679123,
+    "edu": 1605932,
+    "wiki": 1688358,
+    "books": 1903048,
+    "chat": 762009,
+    "code": 1069504,
+    "math": 1107281
+   },
+   "chars_per_token": {
+    "web": 5.956,
+    "edu": 6.24,
+    "wiki": 5.943,
+    "books": 5.275,
+    "chat": 6.563,
+    "code": 4.68,
+    "math": 4.521
+   },
+   "tokens_per_word": {
+    "web": 0.971,
+    "edu": 0.9695,
+    "wiki": 1.0553,
+    "books": 1.0695,
+    "chat": 0.9123
+   },
+   "overall_chars_per_token": 5.615,
+   "geomean_chars_per_token": 5.548,
+   "lossy_docs": 0,
+   "checked_docs": 350
+  },
+  {
    "name": "superbpe-200k",
    "vocab": 200005,
    "tokens": {

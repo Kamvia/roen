@@ -29,7 +29,8 @@ English-only models (web 50% / educational 25% / code 15% / maths 10%, no normal
 
 | Model | Vocab | Numbers | Use it for |
 |---|---:|---|---|
-| [`en-200k`](models/en-200k) | 200,000 | groups of up to 3 digits | Best compression; large English models |
+| [`en-sb-200k`](models/en-sb-200k) | 199,999 | groups of up to 3 digits | Multi-word tokens (SuperBPE-style): about 18% fewer tokens than `en-200k` |
+| [`en-200k`](models/en-200k) | 200,000 | groups of up to 3 digits | Best compression among single-word tokenizers |
 | [`en-128k`](models/en-128k) | 128,000 | groups of up to 3 digits | **Recommended** English tokenizer |
 | [`en-128k-d1`](models/en-128k-d1) | 128,000 | one digit per token | Models that need regular arithmetic |
 
@@ -103,6 +104,8 @@ Seven held-out sets, 5–10M characters each, none used in training: FineWeb (we
 
 | Tokenizer | Vocab | web | edu | wiki | books | chat | code | maths | geomean |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **en-sb-200k** (multi-word) | 200k | 5.96 | 6.24 | 5.94 | 5.28 | 6.56 | **4.68** | **4.52** | **5.548** |
+| SuperBPE (research, multi-word) | 200k | **6.16** | **6.43** | **6.07** | **5.51** | **6.70** | 4.09 | 4.39 | 5.533 |
 | **en-200k** | 200k | **4.76** | **4.95** | **4.86** | **4.31** | **5.12** | **4.23** | **3.79** | **4.553** |
 | **en-128k** | 128k | 4.70 | 4.89 | 4.77 | 4.25 | 5.08 | 4.17 | 3.75 | 4.493 |
 | MiniMax-M2 | 200k | 4.64 | 4.83 | 4.69 | 4.19 | 5.02 | 4.04 | 3.70 | 4.423 |
@@ -114,12 +117,12 @@ Seven held-out sets, 5–10M characters each, none used in training: FineWeb (we
 | Qwen3 | 152k | 4.45 | 4.59 | 4.37 | 4.05 | 4.86 | 4.09 | 3.37 | 4.227 |
 | Mistral Tekken | 131k | 4.37 | 4.56 | 4.37 | 4.01 | 4.77 | 3.83 | 3.37 | 4.159 |
 | GPT-2 | 50k | 4.40 | 4.61 | 4.48 | 3.83 | 4.78 | 2.25 | 3.35 | 3.850 |
-| SuperBPE (research) | 200k | 6.16 | 6.43 | 6.07 | 5.51 | 6.70 | 4.09 | 4.39 | 5.533 |
 
 - `en-200k` uses 3.9% fewer tokens than GPT-OSS at the same vocabulary size, and 2.9% fewer than MiniMax-M2. `en-128k` beats GPT-OSS with 64% of its vocabulary, and uses 3.3% fewer tokens than Llama 3 at the same size.
 - Web, edu, code and maths come from the same sources as the training data (disjoint documents), which favours roen. Wikipedia, books and chat do not, and roen still leads there: against GPT-OSS, `en-128k` uses 3.9% fewer tokens on Wikipedia, 2.9% fewer on books and 1.9% fewer on chat.
 - Grouping digits in threes accounts for about 3% of the gain over `en-128k-d1`.
-- SuperBPE is a different kind of tokenizer: its tokens can span several words (`ĠgoingĠtoĠthe`). It compresses far better but changes what a token means, so it is listed for reference, not as a like-for-like competitor.
+- Bold marks the best value within each group: multi-word tokenizers (first two rows) and single-word tokenizers (the rest).
+- Multi-word tokenizers are a different kind: one token can span several words (`ĠinĠtheĠmorning`, `ĠUnitedĠStates`). `en-sb-200k` uses 18% fewer tokens than `en-200k` and 21% fewer than GPT-OSS. Against the published SuperBPE tokenizer it is slightly ahead overall (geomean 5.548 vs 5.533), with 14.5% more characters per token on code and 3.1% more on maths, and 2–4% fewer on prose; SuperBPE learned its multi-word merges from far more text than the 150M characters used here, and the code result benefits from code training data drawn from the same source as the code test set.
 - Code is Python only. Every tokenizer round-trips every checked document exactly.
 
 Full results: [`reports/bench_en.txt`](reports/bench_en.txt), [`reports/bench_en.json`](reports/bench_en.json).
@@ -192,6 +195,16 @@ python -I roen_tokenizer/train.py --mix mixes/en.toml --vocab-size 128000 --patt
 python -I tests/check_models.py
 ```
 
+Multi-word (SuperBPE-style) tokenizer: train stage 1 at 180k, then add 20k merges learned across word boundaries:
+
+```bash
+python -I roen_tokenizer/train.py --mix mixes/en.toml --vocab-size 180000 --pattern o200k-d3 --normalizer none --out models/stage1-180k
+python -I roen_tokenizer/superbpe.py --stage1 models/stage1-180k --mix mixes/en.toml --chars 150000000 \
+    --extra 20000 --max-words 4 --out models/en-sb-200k
+```
+
+Stage 2 keeps numbers, newlines and whitespace runs out of multi-word tokens, so they tokenize exactly as in stage 1, and caps each new token at `--max-words` stage-1 tokens.
+
 `--pattern` selects number splitting (`o200k`: one digit per token; `o200k-d3`: groups of up to three). `--normalizer` is `ro` (NFC + cedilla mapping), `nfc` or `none`.
 
 Run from the repository root so relative data paths in mix files resolve. `check_models.py` verifies, for every model, the special-token IDs, exact round-trip (Romanian, English, code, tables, emoji, CJK), cedilla mapping, one-digit splitting and whitespace-run cost.
@@ -222,6 +235,7 @@ roen_tokenizer/
   build.py           normalizer, pre-tokenizer patterns, special tokens, transformers config
   mix.py             mix-file loading, validation and interleaving
   train.py           training from a mix file
+  superbpe.py        stage 2 of a multi-word (SuperBPE-style) tokenizer
   bench.py           Romanian benchmark (rai held-out set)
   bench_sets.py      benchmark on any held-out JSONL sets
 data_prep/
