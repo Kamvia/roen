@@ -17,8 +17,13 @@ every well-formed cluster and prefix of the closed class, so a cluster that is r
 training text is still one unit. Clusters seen in the training text but not generated are added
 on top (Inventory.build).
 
-A unit is the same token wherever it appears. What differs between occurrences is carried by
-marker units placed before it, so encoding is lossless:
+Two encodings, both lossless:
+- variants (default): every written form of a unit is its own single token (l-am, L-am, L-AM,
+  si-a for și-a), so a clitic cluster always costs exactly one token; only the rare joining marks
+  and unusual spacing below get a marker;
+- markers: one token per unit, the same wherever it appears, and what differs between occurrences
+  is carried by marker units placed before it.
+Markers:
 - capitalisation: first letter upper (S-a) or all upper (S-A);
 - diacritics missing (si-a for și-a, sa-l for să-l);
 - the joining mark, when it is not the ASCII hyphen: U+2010 hyphen, U+2011 non-breaking hyphen,
@@ -42,7 +47,7 @@ from dataclasses import dataclass, field
 from itertools import product
 from pathlib import Path
 
-FORMAT = "roen-clitic-entities-v2"
+FORMAT = "roen-clitic-entities-v3"
 OPEN, CLOSE = "\ue000", "\ue001"
 CEDILLA_TO_COMMA = str.maketrans({"\u015f": "\u0219", "\u015e": "\u0218", "\u0163": "\u021b", "\u0162": "\u021a"})
 STRIP = str.maketrans("ăâîșțĂÂÎȘȚ", "aaistAAIST")
@@ -66,6 +71,11 @@ WH = ("ce", "cine", "care", "unde", "cum", "cât", "când", "dacă", "de")
 ART = ("un", "o", "una", "unul", "unei", "unui", "unor")
 PREP_TR = ("într", "dintr", "printr")
 # function words that elide into the following open-class word (de-aia, pe-acolo, n-are, la-nceput)
+# Elisions into a demonstrative or a deictic adverb are whole units (de-aia, p-aici, pân-acum): the
+# joined word is itself from a closed class. Elisions into an open-class word keep only the prefix.
+ELIDE_WHOLE = ("de", "d", "pe", "p", "pân", "până", "într", "dintr", "printr")
+DEICTIC = ("aia", "ăia", "ăla", "ălea", "asta", "ăsta", "astea", "ăștia", "aceea", "aceasta", "acesta",
+           "aceia", "acelea", "aici", "acolo", "acum", "atunci", "abia", "aceea", "ici", "colo")
 # The joined word must start with a sound the prefix elides into: a vowel after a one-letter prefix,
 # a / ă / â / î / n after a longer one. So n-gram, p-value, D-Day and de-escalate stay ordinary words.
 PREFIX = ("de", "pe", "la", "ca", "c", "d", "p", "n", "nu", "s", "să", "că", "ce", "într", "dintr", "printr",
@@ -102,6 +112,7 @@ def grammar_units() -> set[str]:
     pro |= {f"{w}-{a}" for w, a in product(("c", "e", "că"), ("un", "o"))}       # c-un, e-o
     pro |= {f"{p}-{a}" for p, a in product(PREP_TR, ("a", "al", "ai", "ale", "alt", "alta", "alte", "altul"))}
     pro |= {f"pe-{a}" for a in ("ai", "alt", "alte")}                            # pe-ai tăi
+    pro |= {f"{p}-{h}" for p, h in product(ELIDE_WHOLE, DEICTIC)}                # de-aia, pe-acolo, pân-acum
     pre = {f"{p}-" for p in PREFIX}
     return pro | pre
 
@@ -268,23 +279,52 @@ def _default_space(prev: str | None) -> bool:
 GRAMMAR: frozenset[str] = frozenset(grammar_units())
 
 
+def surface_form(canonical: str, case: str, nodiac: str) -> str:
+    """The written form of a unit with a case marker and a missing-diacritics marker applied."""
+    text = canonical.translate(STRIP) if nodiac else canonical
+    return _apply_case(text, case)
+
+
+def written_forms(canonical: str) -> list[str]:
+    """Lower case, capitalised and all-caps forms, each with and without diacritics, in a fixed order."""
+    out: list[str] = []
+    for nod in ("", MARK_NODIAC):
+        for case in ("", MARK_CAP, MARK_UPPER):
+            v = surface_form(canonical, case, nod)
+            if v not in out:
+                out.append(v)
+    return out
+
+
 @dataclass
 class Inventory:
-    entities: list[str]
+    units: list[str]                      # canonical units (detection works on these)
     counts: dict[str, int] = field(default_factory=dict)
+    variants: bool = False                # one token per written form instead of markers
 
     def __post_init__(self) -> None:
-        self._set = frozenset(self.entities)
+        self._units = frozenset(self.units)
+        if len(self._units) != len(self.units):
+            raise ValueError("duplicate unit")
+        # a written form shared by two units (ca-n, and că-n without diacritics) is one token: the
+        # token is the written string, so decoding is the same whichever unit it came from
+        forms = [v for u in self.units for v in written_forms(u)] if self.variants else list(self.units)
+        self.entities = list(dict.fromkeys(forms))
+        self._tokens = frozenset(self.entities)
 
     def __contains__(self, canonical: str) -> bool:
-        return canonical in self._set
+        return canonical in self._units
+
+    def has_token(self, content: str) -> bool:
+        return content in self._tokens
 
     def special_tokens(self) -> list[str]:
         """Marker units first, then entity units, in a fixed order."""
         return [unit(m) for m in MARKERS] + [unit(e) for e in self.entities]
 
     def save(self, path: Path) -> None:
-        payload = {"format": FORMAT, "markers": list(MARKERS), "entities": self.entities, "counts": self.counts}
+        payload = {"format": FORMAT, "markers": list(MARKERS), "variants": self.variants, "units": self.units,
+                   "counts": self.counts}
         path.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
     @classmethod
@@ -292,15 +332,17 @@ class Inventory:
         data = json.loads(path.read_text(encoding="utf-8"))
         if data.get("format") != FORMAT or tuple(data.get("markers", ())) != MARKERS:
             raise ValueError(f"unsupported entity inventory: {path}")
-        entities = data["entities"]
-        if not all(isinstance(e, str) and e and OPEN not in e and CLOSE not in e for e in entities):
-            raise ValueError(f"invalid entity in {path}")
-        if len(set(entities)) != len(entities):
-            raise ValueError(f"duplicate entity in {path}")
-        return cls(entities, data.get("counts", {}))
+        units = data["units"]
+        if not isinstance(units, list) or not all(
+                isinstance(e, str) and e and OPEN not in e and CLOSE not in e for e in units):
+            raise ValueError(f"invalid unit in {path}")
+        if not isinstance(data.get("variants"), bool):
+            raise ValueError(f"invalid variants flag in {path}")
+        return cls(units, data.get("counts", {}), data["variants"])
 
     @classmethod
-    def build(cls, texts: Iterable[str], min_count: int = 20, grammar: bool = True) -> "Inventory":
+    def build(cls, texts: Iterable[str], min_count: int = 20, grammar: bool = True,
+              variants: bool = True) -> "Inventory":
         """Grammar units (all of them, whatever their frequency) plus well-formed units seen in the
         texts at least min_count times with an ASCII hyphen. Ordered by frequency, then by name."""
         counts: Counter[str] = Counter()
@@ -309,7 +351,7 @@ class Inventory:
         keep = set(GRAMMAR) if grammar else set()
         keep |= {e for e, n in counts.items() if n >= min_count}
         ordered = sorted(keep, key=lambda e: (-counts.get(e, 0), e))
-        return cls(ordered, {e: counts.get(e, 0) for e in ordered})
+        return cls(ordered, {e: counts.get(e, 0) for e in ordered}, variants)
 
 
 class UnsafeInputError(ValueError):
@@ -335,13 +377,18 @@ def preprocess(text: str, inv: Inventory) -> str:
                 markers.append(MARK_SPACE if had_space else MARK_NOSPACE)
             prefix = body
         out.append(prefix)
-        if m.case:
-            markers.append(m.case)
-        if m.nodiac:
-            markers.append(m.nodiac)
+        content = m.canonical
+        written = surface_form(m.canonical, m.case, m.nodiac)
+        if inv.variants and inv.has_token(written):
+            content = written
+        else:
+            if m.case:
+                markers.append(m.case)
+            if m.nodiac:
+                markers.append(m.nodiac)
         if m.sep != HYPHEN:
             markers.append(m.sep)
-        out.append("".join(unit(x) for x in markers) + unit(m.canonical))
+        out.append("".join(unit(x) for x in markers) + unit(content))
         pos = m.end
     out.append(text[pos:])
     return "".join(out)

@@ -17,6 +17,11 @@ How it works
 4. The new merges are mapped back to byte-level strings and appended after the stage-1 merges;
    the final pre-tokenizer cuts text into the same stage-2 pieces. Every input still
    round-trips byte for byte.
+
+A stage-1 tokenizer trained with clitic entities (its directory holds entities.json) gives an
+entity SuperBPE: the stage-2 text is preprocessed with the same inventory, phrases are cut at
+every special token (entity units stay single tokens and are never merged), and entities.json is
+copied, so the result is used through clitics.EntityTokenizer.
 """
 
 from __future__ import annotations
@@ -32,6 +37,7 @@ from tokenizers import Regex, Tokenizer, models, pre_tokenizers, trainers
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build import write_hf_config  # noqa: E402
+from clitics import Inventory, UnsafeInputError, preprocess  # noqa: E402
 from mix import interleave, load_mix, summary  # noqa: E402
 
 # Order matters: newline runs, then digit groups, then whitespace runs (2+), then phrases.
@@ -53,8 +59,10 @@ def stage2_pre_tokenizer() -> pre_tokenizers.PreTokenizer:
     ])
 
 
-def phrase_strings(stage1: Tokenizer, docs: Iterator[str], stats: dict) -> Iterator[str]:
-    """Yield each multi-token phrase as a string of mapped stage-1 token characters."""
+def phrase_strings(stage1: Tokenizer, docs: Iterator[str], stats: dict,
+                   specials: frozenset[int] = frozenset()) -> Iterator[str]:
+    """Yield each multi-token phrase as a string of mapped stage-1 token characters; runs are cut
+    at special-token ids, which never take part in a merge."""
     splitter = pre_tokenizers.Split(Regex(STAGE2_PATTERN), behavior="isolated")
     pending: list[str] = []
     seen: set[int] = set()
@@ -63,13 +71,17 @@ def phrase_strings(stage1: Tokenizer, docs: Iterator[str], stats: dict) -> Itera
     def flush() -> Iterator[str]:
         nonlocal n_phrases, n_tokens
         for enc in stage1.encode_batch(pending, add_special_tokens=False):
-            ids = enc.ids
-            if len(ids) < 2:
-                continue
-            seen.update(ids)
-            n_phrases += 1
-            n_tokens += len(ids)
-            yield "".join(chr(BASE + i) for i in ids)
+            run: list[int] = []
+            for i in enc.ids + [-1]:
+                if i >= 0 and i not in specials:
+                    run.append(i)
+                    continue
+                if len(run) >= 2:
+                    seen.update(run)
+                    n_phrases += 1
+                    n_tokens += len(run)
+                    yield "".join(chr(BASE + j) for j in run)
+                run = []
         pending.clear()
 
     for doc in docs:
@@ -106,11 +118,24 @@ def main() -> None:
     # Stage-2 corpus: phrases from the mix, mapped to one character per stage-1 token, written
     # to disk and streamed back, so the Python side holds no copy during training.
     mix = load_mix(args.mix, args.chars)
-    stats: dict = {}
+    stats: dict = {"skipped_docs": 0}
+    inv = Inventory.load(args.stage1 / "entities.json") if (args.stage1 / "entities.json").is_file() else None
+    specials = frozenset(t["id"] for t in s1.get("added_tokens", []))
+
+    def docs() -> Iterator[str]:
+        for d in interleave(mix):
+            if inv is None:
+                yield d
+                continue
+            try:
+                yield preprocess(d, inv)
+            except UnsafeInputError:
+                stats["skipped_docs"] += 1
+
     args.out.mkdir(parents=True, exist_ok=True)
     corpus_path = args.out / "stage2_corpus.txt"
     with corpus_path.open("w", encoding="utf-8") as f:
-        for phrase in phrase_strings(stage1, interleave(mix), stats):
+        for phrase in phrase_strings(stage1, docs(), stats, specials):
             f.write(phrase + "\n")
     print(f"stage-2 corpus: {stats['phrases']} phrases, {stats['phrase_tokens']} stage-1 tokens, "
           f"alphabet {stats['alphabet']}", flush=True)
@@ -158,6 +183,8 @@ def main() -> None:
     final = Tokenizer.from_file(str(args.out / "tokenizer.json"))
     write_hf_config(args.out)
     shutil.copyfile(args.mix, args.out / "mix.toml")
+    if inv is not None:
+        inv.save(args.out / "entities.json")
     m1 = json.loads((args.stage1 / "manifest.json").read_text(encoding="utf-8"))
     manifest = {
         "vocab_size": final.get_vocab_size(), "pattern": m1.get("pattern"), "normalizer": m1.get("normalizer"),

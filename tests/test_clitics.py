@@ -28,7 +28,8 @@ from clitics import (  # noqa: E402
     unit,
 )
 
-INV = Inventory(sorted(GRAMMAR))
+INV = Inventory(sorted(GRAMMAR))                     # markers
+VAR = Inventory(sorted(GRAMMAR), variants=True)      # one token per written form
 
 
 class TestDetection(unittest.TestCase):
@@ -53,8 +54,9 @@ class TestDetection(unittest.TestCase):
             self.assertEqual(self.canon(text), [want], text)
 
     def test_elision_prefixes(self) -> None:
-        for text, want in (("de-aia", "de-"), ("pe-acolo", "pe-"), ("n-are", "n-"), ("la-nceput", "la-"),
-                           ("într-însul", "într-"), ("ca-n", "ca-n"), ("mi-aduc", "mi-")):
+        for text, want in (("de-aia", "de-aia"), ("pe-acolo", "pe-acolo"), ("p-aici", "p-aici"), ("pân-acum", "pân-acum"),
+                           ("d-asta", "d-asta"), ("de-abia", "de-abia"), ("n-are", "n-"), ("la-nceput", "la-"),
+                           ("într-însul", "într-"), ("ca-n", "ca-n"), ("mi-aduc", "mi-"), ("de-acasă", "de-")):
             self.assertEqual(self.canon(text), [want], text)
 
     def test_ca_versus_ca_breve(self) -> None:
@@ -66,7 +68,7 @@ class TestDetection(unittest.TestCase):
             ms = find_clusters(normalize(text), INV.__contains__)
             self.assertEqual([m.canonical for m in ms], ["s-a"], text)
         self.assertEqual(self.canon("dă\u2013mi"), [])
-        self.assertEqual(self.canon("de'aia"), [])  # apostrophe: whole proclitic clusters only
+        self.assertEqual(self.canon("de'acasă"), [])  # apostrophe: whole clusters only, not prefixes
 
     def test_case_and_diacritics(self) -> None:
         ms = find_clusters(normalize("S-a L-AM si-a"))
@@ -87,8 +89,18 @@ class TestRoundTrip(unittest.TestCase):
     ]
 
     def test_lossless_after_normalization(self) -> None:
-        for text in self.CASES:
-            self.assertEqual(postprocess(preprocess(text, INV)), normalize(text), repr(text))
+        for inv in (INV, VAR):
+            for text in self.CASES:
+                self.assertEqual(postprocess(preprocess(text, inv)), normalize(text), repr(text))
+
+    def test_variants_are_one_token(self) -> None:
+        for text, want in (("Ieri s-a dus", "s-a"), ("S-a dus", "S-a"), ("S-A DUS", "S-A"), ("si-a luat", "si-a"),
+                           ("Si-a luat", "Si-a"), ("De-aia", "De-aia"), ("N-are", "N-")):
+            out = preprocess(text, VAR)
+            self.assertIn(unit(want), out, text)
+            self.assertNotIn(unit(MARK_CAP), out, text)
+            self.assertNotIn(unit(MARK_NODIAC), out, text)
+        self.assertEqual(preprocess("S\u2013a", VAR), unit("\u2013") + unit("S-a"))  # joining mark: a marker
 
     def test_entity_is_invariant(self) -> None:
         ent = unit("s-a")
@@ -108,15 +120,25 @@ class TestRoundTrip(unittest.TestCase):
 
 class TestInventory(unittest.TestCase):
     def test_build_observed_only(self) -> None:
-        inv = Inventory.build(["s-a s-a s-a l-am", "s-a l-am într-o"], min_count=2, grammar=False)
+        inv = Inventory.build(["s-a s-a s-a l-am", "s-a l-am într-o"], min_count=2, grammar=False, variants=False)
         self.assertEqual(inv.entities, ["s-a", "l-am"])
         self.assertEqual(inv.counts, {"s-a": 4, "l-am": 2})
 
     def test_build_keeps_every_grammar_unit(self) -> None:
         inv = Inventory.build(["s-a s-a", "x-y-z"], min_count=2)
-        self.assertEqual(set(inv.entities), set(GRAMMAR))
-        self.assertEqual(inv.entities[0], "s-a")
+        self.assertEqual(set(inv.units), set(GRAMMAR))
+        self.assertEqual(inv.units[0], "s-a")
+        self.assertEqual(inv.entities[:3], ["s-a", "S-a", "S-A"])
         self.assertEqual(inv.counts["ți-le"], 0)
+
+    def test_save_load_round_trip(self) -> None:
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            for inv in (INV, VAR):
+                path = Path(d) / "e.json"
+                inv.save(path)
+                back = Inventory.load(path)
+                self.assertEqual((back.units, back.variants, back.entities), (inv.units, inv.variants, inv.entities))
 
     def test_special_token_order(self) -> None:
         toks = INV.special_tokens()
