@@ -1,6 +1,8 @@
 {
   "vocab_size": 96000,
+  "model": "bpe",
   "pattern": "o200k",
+  "normalizer": "ro",
   "min_frequency": 2,
   "special_tokens": 128,
   "layout_docs": 20000,

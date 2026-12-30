@@ -8,8 +8,8 @@ On Romanian, roen matches or beats the best published Romanian tokenizers at the
 |---|---|
 | **Romanian** | 1.584 tokens/word (`roen-code-math-128k`), vs 2.063 for GPT-OSS and 2.337 for Llama 3 |
 | **English** | 1.309 tokens/word, vs 1.275 for GPT-OSS and 1.288 for Llama 3 |
-| **Lossless** | byte-level: every string round-trips after NFC and the cedilla mapping; each Romanian capital (`Ș Ț Ă Â Î`) is a single token |
-| **Old-style diacritics** | `ş ţ Ş Ţ` (cedilla) map to `ș ț Ș Ț` (comma-below) inside the tokenizer |
+| **Lossless** | byte-level: every string round-trips after NFC and the ș/ț → ş/ţ mapping; each Romanian capital (`Ş Ţ Ă Â Î`) is a single token |
+| **One form for ş/ș and ţ/ț** | `ș ț Ș Ț` (comma-below) and the combining sequences map to `ş ţ Ş Ţ` (cedilla, 65% of the S/T diacritics in Romanian web text) inside the tokenizer |
 | **LLM-ready** | 128 special tokens pinned to IDs 0–127: ChatML, tools, reasoning, FIM, vision, reserved |
 | **Training** | one TOML mix file, any number of sources; about 5 minutes per model on CPU |
 
@@ -72,7 +72,7 @@ from tokenizers import Tokenizer
 tok = Tokenizer.from_file("models/roen-code-math-128k/tokenizer.json")
 enc = tok.encode("Ştefan cel Mare s-a dus într-o zi la Suceava.", add_special_tokens=False)
 print(enc.tokens)
-print(tok.decode(enc.ids))   # "Ștefan cel Mare s-a dus într-o zi la Suceava." (cedilla mapped)
+print(tok.decode(enc.ids))   # "Ştefan cel Mare s-a dus într-o zi la Suceava." (one form: cedilla)
 ```
 
 With `transformers`:
@@ -155,7 +155,7 @@ Each choice fixes a weakness measured in other tokenizers:
 | Choice | Why |
 |---|---|
 | Byte-level BPE, no character-coverage cut-off | SentencePiece with `character_coverage=0.9995` can drop rare capitals (`Ș Ț Ă Â`) to byte fallback |
-| NFC + cedilla → comma-below inside the tokenizer (`roen-*` only) | Old-style `ş ţ` input is common in Romanian; mapping only in the data pipeline leaves it fragmented at inference. English models use no normalization (`--normalizer none`), since the mapping would also change Turkish `ş` |
+| NFC + comma-below → cedilla inside the tokenizer (`roen-*` only) | Romanian text mixes `ş ţ` and `ș ț`; mapping only in the data pipeline leaves it fragmented at inference. The cedilla is the more frequent form (65%). English models use no normalization (`--normalizer none`), since the mapping would also change Turkish `ş` |
 | Case-aware pre-tokenizer (GPT-OSS `o200k` style) | Clean splits for ALL-CAPS text, CamelCase identifiers and English contractions |
 | One punctuation mark may attach to letters | Romanian clitics (`-a`, `-o`, `-și`, `-un`) become tokens instead of three pieces |
 | One digit per token | Consistent number handling for arithmetic |
@@ -226,7 +226,7 @@ python -I roen_tokenizer/superbpe.py --stage1 models/stage1-180k --mix mixes/en.
 
 Stage 2 keeps numbers, newlines and whitespace runs out of multi-word tokens, so they tokenize exactly as in stage 1, and caps each new token at `--max-words` stage-1 tokens. It needs about 5 GB of memory per 30M stage-1 tokens of phrases (about 150M characters).
 
-`--pattern` selects number splitting (`o200k`: one digit per token; `o200k-d3`: groups of up to three). `--normalizer` is `ro` (NFC + cedilla mapping), `nfc` or `none`.
+`--pattern` selects number splitting (`o200k`: one digit per token; `o200k-d3`: groups of up to three). `--normalizer` is `ro` (NFC + comma-below → cedilla), `nfc` or `none`.
 
 Run from the repository root so relative data paths in mix files resolve. `check_models.py` verifies, for every model, the special-token IDs, exact round-trip (Romanian, English, code, tables, emoji, CJK), cedilla mapping, one-digit splitting and whitespace-run cost.
 

@@ -3,8 +3,10 @@
 
 What is taken from where:
 - byte-level BPE, no byte fallback, no coverage cut-off (rai, Qwen, GPT-OSS): every
-  character, including capital comma-below S/T, A-breve and A-circumflex, is learnable;
-- NFC + cedilla -> comma-below inside the tokenizer (rai): old-style ş/ţ input is
+  character, including capital S/T with cedilla, A-breve and A-circumflex, is learnable;
+- NFC + comma-below -> cedilla inside the tokenizer: ș/ț and ş/ţ input (and their combining
+  sequences) become one form, the cedilla, the more frequent one in Romanian web text;
+  the mapping runs at encode time, so mixed input is
   mapped at encode time, not only in the data pipeline (Neurograf lacks this);
 - one digit per token (Salamandra, rai);
 - one leading punctuation mark may attach to letters (Llama 3 / rai), so Romanian
@@ -26,7 +28,8 @@ from pathlib import Path
 
 from tokenizers import Regex, Tokenizer, decoders, models, normalizers, pre_tokenizers
 
-CEDILLA_TO_COMMA = {"\u015f": "\u0219", "\u015e": "\u0218", "\u0163": "\u021b", "\u0162": "\u021a"}
+# Canonical Romanian S/T: cedilla (U+015F/015E/0163/0162); comma-below (U+0219/0218/021B/021A) maps to it.
+COMMA_TO_CEDILLA = {"\u0219": "\u015f", "\u0218": "\u015e", "\u021b": "\u0163", "\u021a": "\u0162"}
 
 PATTERNS = {
     # rai / Llama 3 without English contractions, one digit per token.
@@ -75,7 +78,7 @@ MODELS = ("bpe", "unigram")
 def build_tokenizer(pattern: str = "o200k", normalizer: str = "ro", model: str = "bpe") -> Tokenizer:
     """An untrained tokenizer with the normalizer and pre-tokenizer described above.
 
-    normalizer: "ro"   NFC + cedilla -> comma-below (Romanian; changes Turkish/Azerbaijani s-cedilla too)
+    normalizer: "ro"   NFC + comma-below -> cedilla (Romanian; one form for ș/ş and ț/ţ)
                 "nfc"  NFC only
                 "none" no normalization: every input string round-trips byte for byte
     model:      "bpe"     byte-level BPE (merge list)
@@ -88,7 +91,7 @@ def build_tokenizer(pattern: str = "o200k", normalizer: str = "ro", model: str =
         raise ValueError(f"model must be one of {MODELS}")
     tok = Tokenizer(models.BPE(byte_fallback=False) if model == "bpe" else models.Unigram())
     if normalizer == "ro":
-        one_round = [normalizers.NFC()] + [normalizers.Replace(a, b) for a, b in CEDILLA_TO_COMMA.items()]
+        one_round = [normalizers.NFC()] + [normalizers.Replace(a, b) for a, b in COMMA_TO_CEDILLA.items()]
         tok.normalizer = normalizers.Sequence(one_round * 2)
     elif normalizer == "nfc":
         tok.normalizer = normalizers.NFC()

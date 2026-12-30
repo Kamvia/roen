@@ -80,7 +80,7 @@ def main() -> None:
     ap.add_argument("--vocab-size", type=int, required=True)
     ap.add_argument("--pattern", choices=sorted(PATTERNS), default="o200k")
     ap.add_argument("--normalizer", choices=NORMALIZERS, default="ro",
-                    help="ro: NFC + cedilla mapping (Romanian); nfc; none: byte-exact round-trip")
+                    help="ro: NFC + comma-below -> cedilla (Romanian); nfc; none: byte-exact round-trip")
     ap.add_argument("--model", choices=MODELS, default="bpe", help="bpe: byte-level BPE; unigram: byte-level Unigram LM")
     ap.add_argument("--min-frequency", type=int, default=2, help="BPE only")
     ap.add_argument("--max-piece-length", type=int, default=24,

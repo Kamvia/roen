@@ -5,7 +5,7 @@
 
 Classic SentencePiece setup (character-level Unigram, character_coverage=1.0, byte fallback), on the
 same document sample and layout snippets as train.py draws from the mix. Kept from roen:
-NFC + cedilla mapping inside the tokenizer, one digit per token, the 128 special tokens pinned to IDs
+NFC + comma-below -> cedilla inside the tokenizer, one digit per token, the 128 special tokens pinned to IDs
 0..127. Whitespace is not collapsed and newlines are kept (as an internal marker), so every string
 round-trips after normalization.
 """
@@ -17,13 +17,14 @@ import json
 import shutil
 import sys
 import tempfile
+import unicodedata
 from pathlib import Path
 
 import sentencepiece as spm
 from tokenizers import Tokenizer, decoders, models, normalizers
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build import CEDILLA_TO_COMMA, N_SPECIAL, special_tokens, write_hf_config  # noqa: E402
+from build import COMMA_TO_CEDILLA, N_SPECIAL, special_tokens, write_hf_config  # noqa: E402
 from mix import interleave, leftovers, load_mix, summary  # noqa: E402
 from train import layout  # noqa: E402
 
@@ -32,8 +33,19 @@ NEWLINE = "\u2424"   # stands in for "\n", since SentencePiece reads one sentenc
 MAX_LINE = 8192      # longer training lines are cut at a space near this length
 
 
+COMMA_TABLE = str.maketrans(COMMA_TO_CEDILLA)
+
+
+def normalize_ro(text: str) -> str:
+    """The exported tokenizer's normalization (NFC + comma-below -> cedilla, twice), applied to the
+    training text so pieces are learned in the same form the tokenizer will see."""
+    for _ in range(2):
+        text = unicodedata.normalize("NFC", text).translate(COMMA_TABLE)
+    return text
+
+
 def training_lines(text: str) -> list[str]:
-    text = text.replace("\r", "").replace("\n", NEWLINE)
+    text = normalize_ro(text).replace("\r", "").replace("\n", NEWLINE)
     out: list[str] = []
     while len(text) > MAX_LINE:
         cut = text.rfind(" ", MAX_LINE // 2, MAX_LINE)
@@ -55,7 +67,7 @@ def export(model_file: Path, out_dir: Path, vocab_size: int) -> Tokenizer:
         pieces.append((piece, sp.get_score(i)))
     unk_id = next(i for i, (p, _) in enumerate(pieces) if p == "<unk>")
     tok = Tokenizer(models.Unigram(pieces, unk_id=unk_id, byte_fallback=True))
-    ro = [normalizers.NFC()] + [normalizers.Replace(a, b) for a, b in CEDILLA_TO_COMMA.items()]
+    ro = [normalizers.NFC()] + [normalizers.Replace(a, b) for a, b in COMMA_TO_CEDILLA.items()]
     tok.normalizer = normalizers.Sequence(
         ro * 2
         + [

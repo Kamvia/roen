@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "roen_tokenizer"))
 from build import special_tokens  # noqa: E402
 from clitics import EntityTokenizer, normalize, unit  # noqa: E402
+import unicodedata  # noqa: E402
 
 ENTITY_SAMPLES = [
     "S-a dus. L-am văzut ieri, într-o zi; nu mi-a spus nimic.",
@@ -43,19 +44,23 @@ def check(model_dir: Path) -> list[str]:
     for i, t in enumerate(special_tokens()):
         if tok.token_to_id(t) != i:
             errors.append(f"special {t} id {tok.token_to_id(t)} != {i}")
-    for s in SAMPLES:
-        if tok.decode(tok.encode(s, add_special_tokens=False).ids) != s:
-            errors.append(f"round-trip failed: {s!r}")
     normalizer = manifest.get("normalizer", "ro")
+    expect = {"ro": normalize, "nfc": lambda t: unicodedata.normalize("NFC", t)}.get(normalizer, lambda t: t)
+    for s in SAMPLES:
+        if tok.decode(tok.encode(s, add_special_tokens=False).ids) != expect(s):
+            errors.append(f"round-trip failed: {s!r}")
+    comma = "Și țara, ȘTEFAN, ȚARA"
     ced = "Şi ţara, ŞTEFAN, ŢARA"
-    want = "Și țara, ȘTEFAN, ȚARA"
+    combining = "S\u0326i t\u0326ara, S\u0327TEFAN, T\u0327ARA"
     if normalizer == "ro":
-        if tok.decode(tok.encode(ced, add_special_tokens=False).ids) != want:
-            errors.append("cedilla input not mapped to comma-below")
-        if tok.encode(ced, add_special_tokens=False).ids != tok.encode(want, add_special_tokens=False).ids:
-            errors.append("cedilla and comma-below inputs give different IDs")
+        if tok.decode(tok.encode(comma, add_special_tokens=False).ids) != ced:
+            errors.append("comma-below input not mapped to cedilla")
+        ref = tok.encode(ced, add_special_tokens=False).ids
+        for variant in (comma, combining):
+            if tok.encode(variant, add_special_tokens=False).ids != ref:
+                errors.append(f"{variant!r} gives different IDs from the cedilla form")
     if normalizer == "none":
-        for raw in (ced, "Densuşianu, Türkçe şehir", "Cafe\u0301 vs Caf\u00e9 (NFD vs NFC)"):
+        for raw in (comma, ced, "Densuşianu, Türkçe şehir", "Cafe\u0301 vs Caf\u00e9 (NFD vs NFC)"):
             if tok.decode(tok.encode(raw, add_special_tokens=False).ids) != raw:
                 errors.append(f"byte-exact round-trip failed: {raw!r}")
     digits = tok.encode("1234567", add_special_tokens=False).tokens

@@ -3,14 +3,14 @@
 
 Two kinds of unit, both from a closed class:
 - proclitic cluster: every hyphen-joined part is a function word (s-a, l-am, într-o, n-am, mi-l,
-  să-și, de-a); the whole cluster becomes one entity;
+  să-şi, de-a); the whole cluster becomes one entity;
 - enclitic tail: an open-class host followed by clitics (spune-mi, dându-i-le); the host stays an
   ordinary word and the tail (-mi, -i-le) becomes one entity.
 
 An entity is the same unit wherever it appears. What differs between occurrences is carried by
 marker units placed before it, so encoding is lossless:
 - capitalisation: first letter upper (S-a) or all upper (S-A);
-- diacritics missing (si-a for și-a, sa-l for să-l);
+- diacritics missing (si-a for şi-a, sa-l for să-l);
 - spacing before a proclitic cluster, when it differs from the default rule (a space, unless the
   cluster starts the text or follows whitespace or an opening bracket or quote).
 
@@ -30,8 +30,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 OPEN, CLOSE = "\ue000", "\ue001"
-CEDILLA_TO_COMMA = str.maketrans({"\u015f": "\u0219", "\u015e": "\u0218", "\u0163": "\u021b", "\u0162": "\u021a"})
-STRIP = str.maketrans("ăâîșțĂÂÎȘȚ", "aaistAAIST")
+COMMA_TO_CEDILLA = str.maketrans({"\u0219": "\u015f", "\u0218": "\u015e", "\u021b": "\u0163", "\u021a": "\u0162"})
+STRIP = str.maketrans("ăâîşţĂÂÎŞŢșțȘȚ", "aaistAAISTstST")
 
 MARK_CAP, MARK_UPPER, MARK_NODIAC, MARK_SPACE, MARK_NOSPACE = "^", "^^", "~", "+", "_"
 MARKERS: tuple[str, ...] = (MARK_CAP, MARK_UPPER, MARK_NODIAC, MARK_SPACE, MARK_NOSPACE)
@@ -40,12 +40,12 @@ MARKERS: tuple[str, ...] = (MARK_CAP, MARK_UPPER, MARK_NODIAC, MARK_SPACE, MARK_
 PRO_PARTS: frozenset[str] = frozenset(
     {
         # weak pronouns (accusative, dative, reflexive), full and short
-        "m", "mă", "mi", "îmi", "te", "ți", "îți", "l", "îl", "i", "îi", "o", "s", "se", "și", "își",
+        "m", "mă", "mi", "îmi", "te", "ţi", "îţi", "l", "îl", "i", "îi", "o", "s", "se", "şi", "îşi",
         "ne", "ni", "v", "vă", "vi", "le", "li",
         # negation
         "n", "nu",
         # auxiliaries: perfect, conditional, future
-        "am", "ai", "a", "ați", "au", "aș", "ar",
+        "am", "ai", "a", "aţi", "au", "aş", "ar",
         # particles, complementizers, wh-words
         "să", "c", "că", "ce", "cine", "care", "unde", "cum", "cât", "când", "dacă", "până", "pân",
         # prepositions and their short forms (n = în)
@@ -59,7 +59,7 @@ PRO_PARTS: frozenset[str] = frozenset(
 # Clitics that may follow an open-class host (imperative, gerund, nouns with possessive dative).
 # Auxiliaries are excluded so ordinals such as "a II-a" are never split.
 ENC_PARTS: frozenset[str] = frozenset(
-    {"mi", "ți", "i", "l", "o", "le", "ne", "vă", "v", "se", "și", "mă", "te", "ni", "vi", "li", "s"}
+    {"mi", "ţi", "i", "l", "o", "le", "ne", "vă", "v", "se", "şi", "mă", "te", "ni", "vi", "li", "s"}
 )
 # Diacritic-less spellings restored inside clusters; "ca" is left alone (ca-n = like in).
 RESTORE: dict[str, str] = {
@@ -78,9 +78,9 @@ def unit(content: str) -> str:
 
 
 def normalize(text: str) -> str:
-    """Same normalization as the roen tokenizer: NFC + cedilla -> comma-below (twice, as there)."""
+    """Same normalization as the roen tokenizer: NFC + comma-below -> cedilla (twice, as there)."""
     for _ in range(2):
-        text = unicodedata.normalize("NFC", text).translate(CEDILLA_TO_COMMA)
+        text = unicodedata.normalize("NFC", text).translate(COMMA_TO_CEDILLA)
     return text
 
 

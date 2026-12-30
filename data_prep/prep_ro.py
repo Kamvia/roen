@@ -1,5 +1,5 @@
 # File: data_prep/prep_ro.py
-"""Normalize Romanian text (NFC, cedilla -> comma-below) and drop every document that
+"""Normalize Romanian text (NFC, comma-below -> cedilla) and drop every document that
 shares a 13-word shingle with rai's public curated held-out set (wiki, legal, books).
 
     python -I data_prep/prep_ro.py --rai RAI_REPO --src data/fw2_ro.jsonl --out data/ro_train.jsonl
@@ -15,7 +15,7 @@ from pathlib import Path
 
 N = 13
 WORD = re.compile(r"\w+", re.UNICODE)
-CED = str.maketrans({"\u015f": "\u0219", "\u015e": "\u0218", "\u0163": "\u021b", "\u0162": "\u021a"})
+CED = str.maketrans({"\u0219": "\u015f", "\u0218": "\u015e", "\u021b": "\u0163", "\u021a": "\u0162"})
 
 
 def norm(t: str) -> str:

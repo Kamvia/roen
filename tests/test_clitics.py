@@ -26,7 +26,7 @@ from clitics import (  # noqa: E402
     unit,
 )
 
-INV = Inventory(["s-a", "l-am", "într-o", "într-un", "mi-a", "să-l", "și-a", "n-am", "-mi", "-le", "-i-le"])
+INV = Inventory(["s-a", "l-am", "într-o", "într-un", "mi-a", "să-l", "şi-a", "n-am", "-mi", "-le", "-i-le"])
 
 
 class TestDetection(unittest.TestCase):
@@ -47,7 +47,7 @@ class TestDetection(unittest.TestCase):
     def test_case_and_diacritics(self) -> None:
         ms = find_clusters(normalize("S-a SPUNE-MI si-a"))
         self.assertEqual([(m.canonical, m.case, m.nodiac) for m in ms],
-                         [("s-a", MARK_CAP, ""), ("-mi", MARK_UPPER, ""), ("și-a", "", MARK_NODIAC)])
+                         [("s-a", MARK_CAP, ""), ("-mi", MARK_UPPER, ""), ("şi-a", "", MARK_NODIAC)])
 
     def test_mixed_case_is_left_alone(self) -> None:
         self.assertEqual(self.canon("s-A"), [])
@@ -56,7 +56,7 @@ class TestDetection(unittest.TestCase):
 class TestRoundTrip(unittest.TestCase):
     CASES = [
         "S-a dus.", "s-a dus", "(s-a dus)", "\nS-A DUS", "Ieri  s-a dus", " s-a", "s-a", "x\ts-a",
-        "„L-am văzut”", "SPUNE-MI", "spune-mi-le", "dându-i-le", "si-a luat", "Sa-l vad", "Şi-a luat ţara",
+        "„L-am văzut”", "SPUNE-MI", "spune-mi-le", "dându-i-le", "si-a luat", "Sa-l vad", "Şi-a luat ţara", "Și-a luat țara",
         "n-am, n-am!", "într-un an într-o zi", "Jean-Le", "", "fără clitice aici",
     ]
 
@@ -68,7 +68,7 @@ class TestRoundTrip(unittest.TestCase):
         ent = unit("s-a")
         for text in ("Ieri s-a dus", "S-a dus", "S-A DUS", "(s-a dus)"):
             self.assertIn(ent, preprocess(text, INV), text)
-        self.assertIn(unit("și-a"), preprocess("si-a luat", INV))
+        self.assertIn(unit("şi-a"), preprocess("si-a luat", INV))
 
     def test_unknown_cluster_stays_text(self) -> None:
         self.assertEqual(preprocess("le-ar fi", INV), "le-ar fi")
