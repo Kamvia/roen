@@ -1,5 +1,5 @@
 # File: roen_tokenizer/build.py
-"""Romanian + English byte-level BPE tokenizer.
+"""Romanian + English byte-level BPE (or Unigram) tokenizer.
 
 What is taken from where:
 - byte-level BPE, no byte fallback, no coverage cut-off (rai, Qwen, GPT-OSS): every
