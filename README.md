@@ -34,6 +34,16 @@ English-only models (web 40% / educational 20% / Wikipedia 12% / books 8% / code
 | [`en-128k`](models/en-128k) | 128,000 | groups of up to 3 digits | **Recommended** English tokenizer |
 | [`en-128k-d1`](models/en-128k-d1) | 128,000 | one digit per token | Models that need regular arithmetic |
 
+Unigram experiment (ro 70% / en 30%, an 80M-character slice of the `roen-*` mix, [`mixes/ro-en-80m.toml`](mixes/ro-en-80m.toml)); not recommended, kept to compare algorithms on identical data:
+
+| Model | Algorithm | Vocab sizes | Trainer |
+|---|---|---|---|
+| `roen-spm-{64k,96k,128k}` | SentencePiece Unigram (character-level, byte fallback) | 64k / 96k / 128k | `roen_tokenizer/train_spm.py` |
+| `roen-uni-{64k,96k,128k}` | Byte-level Unigram (same pre-tokenizer as `roen-*`) | 64k / 96k / 128k | `roen_tokenizer/train.py --model unigram` |
+| `roen-bpe80m-{64k,96k,128k}` | Byte-level BPE, same 80M slice (control) | 64k / 96k / 128k | `roen_tokenizer/train.py` |
+
+On rai's curated Romanian held-out set, SentencePiece Unigram uses about 6% more tokens per word than BPE trained on the same data, and byte-level Unigram about 17% more.
+
 Each model folder contains `tokenizer.json`, `tokenizer_config.json`, `special_tokens_map.json`, the `mix.toml` it was trained on, and a `manifest.json` with the actual per-source shares.
 
 ## Quick start

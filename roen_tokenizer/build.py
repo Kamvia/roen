@@ -1,5 +1,5 @@
 # File: roen_tokenizer/build.py
-"""Romanian + English byte-level BPE tokenizer.
+"""Romanian + English byte-level BPE (or Unigram) tokenizer.
 
 What is taken from where:
 - byte-level BPE, no byte fallback, no coverage cut-off (rai, Qwen, GPT-OSS): every
@@ -69,18 +69,24 @@ def special_tokens() -> list[str]:
 
 
 NORMALIZERS = ("ro", "nfc", "none")
+MODELS = ("bpe", "unigram")
 
 
-def build_tokenizer(pattern: str = "o200k", normalizer: str = "ro") -> Tokenizer:
+def build_tokenizer(pattern: str = "o200k", normalizer: str = "ro", model: str = "bpe") -> Tokenizer:
     """An untrained tokenizer with the normalizer and pre-tokenizer described above.
 
     normalizer: "ro"   NFC + cedilla -> comma-below (Romanian; changes Turkish/Azerbaijani s-cedilla too)
                 "nfc"  NFC only
                 "none" no normalization: every input string round-trips byte for byte
+    model:      "bpe"     byte-level BPE (merge list)
+                "unigram" byte-level Unigram LM (scored pieces); same normalizer, pre-tokenizer and
+                          decoder, so the two differ only in how pieces are learned and chosen
     """
     if normalizer not in NORMALIZERS:
         raise ValueError(f"normalizer must be one of {NORMALIZERS}")
-    tok = Tokenizer(models.BPE(byte_fallback=False))
+    if model not in MODELS:
+        raise ValueError(f"model must be one of {MODELS}")
+    tok = Tokenizer(models.BPE(byte_fallback=False) if model == "bpe" else models.Unigram())
     if normalizer == "ro":
         one_round = [normalizers.NFC()] + [normalizers.Replace(a, b) for a, b in CEDILLA_TO_COMMA.items()]
         tok.normalizer = normalizers.Sequence(one_round * 2)

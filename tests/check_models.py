@@ -52,6 +52,8 @@ def check(model_dir: Path) -> list[str]:
             if tok.decode(tok.encode(raw, add_special_tokens=False).ids) != raw:
                 errors.append(f"byte-exact round-trip failed: {raw!r}")
     digits = tok.encode("1234567", add_special_tokens=False).tokens
+    if manifest.get("model") == "sentencepiece-unigram" and digits[:1] == ["\u2581"]:
+        digits = digits[1:]  # SentencePiece word-start marker, not part of the number
     expected = ["123", "456", "7"] if manifest.get("pattern") == "o200k-d3" else list("1234567")
     if digits != expected:
         errors.append(f"digit split {digits}, expected {expected}")

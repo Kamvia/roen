@@ -1,0 +1,19 @@
+# Romanian + English, the ro-en mix scaled to 80M characters (layout snippets scaled with it).
+# Behind models/roen-uni-* and their same-data BPE controls models/roen-bpe80m-*.
+
+[mix]
+max_chars = 80_000_000
+layout_docs = 2900
+on_exhausted = "stop"
+
+[[source]]
+name = "ro-web"
+path = "data/ro_train.jsonl"        # data_prep/fetch_ro.py + data_prep/prep_ro.py
+share = 0.7
+layout = true
+
+[[source]]
+name = "en-edu"
+path = "data/en_train.jsonl"        # data_prep/fetch_en.py --skip-chars 61000000
+share = 0.3
+layout = true
