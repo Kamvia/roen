@@ -1,0 +1,24 @@
+{
+  "vocab_size": 32000,
+  "model": "bpe",
+  "pattern": "o200k",
+  "normalizer": "ro",
+  "min_frequency": 2,
+  "special_tokens": 128,
+  "layout_docs": 20000,
+  "layout_chars": 11960965,
+  "mix_sha256": "4783efbaaf8d592f632ca8bcd002e54d26c2bc9070503764ed983bc18906d12e",
+  "max_chars": 150000000,
+  "on_exhausted": "stop",
+  "sources": [
+    {
+      "name": "ro-web",
+      "path": "data/ro_train.jsonl",
+      "target_share": 1.0,
+      "actual_share": 1.0,
+      "chars": 150025510,
+      "docs": 42735,
+      "exhausted": false
+    }
+  ]
+}

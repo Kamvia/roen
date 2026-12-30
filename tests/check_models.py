@@ -65,7 +65,8 @@ def check(model_dir: Path) -> list[str]:
 
 
 def main() -> int:
-    dirs = sorted(p for p in (ROOT / "models").iterdir() if (p / "tokenizer.json").is_file())
+    dirs = sorted(p for base in (ROOT / "models", ROOT / "models" / "compare") if base.is_dir()
+                  for p in base.iterdir() if (p / "tokenizer.json").is_file())
     failed = 0
     for d in dirs:
         errs = check(d)

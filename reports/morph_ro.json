@@ -1,0 +1,104 @@
+{
+ "suffixes": [
+  "urilor",
+  "ului",
+  "ilor",
+  "elor",
+  "uri",
+  "lor",
+  "ul",
+  "le"
+ ],
+ "test_word_types": 2484,
+ "test_word_occurrences": 76572,
+ "rows": [
+  {
+   "name": "roen-unigram-96k",
+   "vocab": 96000,
+   "whole": 0.5247,
+   "aligned_of_split": 0.9396,
+   "bad_cuts": 0.0287,
+   "tokens_per_word": 1.4811
+  },
+  {
+   "name": "ro-spm-unigram-32k",
+   "vocab": 32000,
+   "whole": 0.7656,
+   "aligned_of_split": 0.8447,
+   "bad_cuts": 0.0364,
+   "tokens_per_word": 1.2508
+  },
+  {
+   "name": "roen-code-math-128k",
+   "vocab": 128000,
+   "whole": 0.948,
+   "aligned_of_split": 0.1743,
+   "bad_cuts": 0.0429,
+   "tokens_per_word": 1.057
+  },
+  {
+   "name": "neurograf-80k",
+   "vocab": 80192,
+   "whole": 0.9497,
+   "aligned_of_split": 0.0913,
+   "bad_cuts": 0.0457,
+   "tokens_per_word": 1.0576
+  },
+  {
+   "name": "ro-unigram-32k",
+   "vocab": 32000,
+   "whole": 0.5031,
+   "aligned_of_split": 0.8788,
+   "bad_cuts": 0.0602,
+   "tokens_per_word": 1.5374
+  },
+  {
+   "name": "roen-code-math-96k",
+   "vocab": 96000,
+   "whole": 0.9182,
+   "aligned_of_split": 0.2153,
+   "bad_cuts": 0.0642,
+   "tokens_per_word": 1.0888
+  },
+  {
+   "name": "roen-bpe-96k-150m",
+   "vocab": 96000,
+   "whole": 0.9148,
+   "aligned_of_split": 0.1938,
+   "bad_cuts": 0.0687,
+   "tokens_per_word": 1.0921
+  },
+  {
+   "name": "ro-bpe-32k",
+   "vocab": 32000,
+   "whole": 0.7781,
+   "aligned_of_split": 0.1379,
+   "bad_cuts": 0.1913,
+   "tokens_per_word": 1.2498
+  },
+  {
+   "name": "salamandra",
+   "vocab": 256000,
+   "whole": 0.4931,
+   "aligned_of_split": 0.3511,
+   "bad_cuts": 0.3289,
+   "tokens_per_word": 1.5719
+  },
+  {
+   "name": "gpt-oss",
+   "vocab": 200019,
+   "whole": 0.0504,
+   "aligned_of_split": 0.4104,
+   "bad_cuts": 0.5599,
+   "tokens_per_word": 2.4386
+  },
+  {
+   "name": "llama3-smollm3",
+   "vocab": 128256,
+   "whole": 0.0005,
+   "aligned_of_split": 0.2874,
+   "bad_cuts": 0.7122,
+   "tokens_per_word": 2.9653
+  }
+ ]
+}

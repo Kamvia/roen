@@ -69,18 +69,23 @@ def special_tokens() -> list[str]:
 
 
 NORMALIZERS = ("ro", "nfc", "none")
+MODELS = ("bpe", "unigram")
 
 
-def build_tokenizer(pattern: str = "o200k", normalizer: str = "ro") -> Tokenizer:
+def build_tokenizer(pattern: str = "o200k", normalizer: str = "ro", model: str = "bpe") -> Tokenizer:
     """An untrained tokenizer with the normalizer and pre-tokenizer described above.
 
     normalizer: "ro"   NFC + cedilla -> comma-below (Romanian; changes Turkish/Azerbaijani s-cedilla too)
                 "nfc"  NFC only
                 "none" no normalization: every input string round-trips byte for byte
+    model: "bpe" or "unigram". Both share the normalizer, pre-tokenizer, byte-level alphabet and
+           decoder, so a comparison between them isolates the segmentation algorithm.
     """
     if normalizer not in NORMALIZERS:
         raise ValueError(f"normalizer must be one of {NORMALIZERS}")
-    tok = Tokenizer(models.BPE(byte_fallback=False))
+    if model not in MODELS:
+        raise ValueError(f"model must be one of {MODELS}")
+    tok = Tokenizer(models.BPE(byte_fallback=False) if model == "bpe" else models.Unigram())
     if normalizer == "ro":
         one_round = [normalizers.NFC()] + [normalizers.Replace(a, b) for a, b in CEDILLA_TO_COMMA.items()]
         tok.normalizer = normalizers.Sequence(one_round * 2)

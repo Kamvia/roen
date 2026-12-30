@@ -18,7 +18,10 @@ import math
 import re
 from pathlib import Path
 
-from tokenizers import Tokenizer
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from loader import load  # noqa: E402
 
 WORD = re.compile(r"\w+", re.UNICODE)
 SET_CHARS = 10_000_000
@@ -51,7 +54,7 @@ def main() -> None:
     ap.add_argument("--set", dest="sets", type=pair, action="append", required=True, help="name=held-out.jsonl")
     ap.add_argument("--prose", action="append", default=None, help="sets that also report tokens per word")
     ap.add_argument("--json", type=Path, default=None)
-    ap.add_argument("tokenizers", type=pair, nargs="+", help="name=path/tokenizer.json")
+    ap.add_argument("tokenizers", type=pair, nargs="+", help="name=path/tokenizer.json or name=path/spm.model")
     args = ap.parse_args()
 
     sets = {name: read_jsonl(Path(p), SET_CHARS) for name, p in args.sets}
@@ -64,7 +67,7 @@ def main() -> None:
 
     rows = []
     for name, path in args.tokenizers:
-        tok = Tokenizer.from_file(path)
+        tok = load(path)
         tokens, lossy = {}, 0
         for k, texts in sets.items():
             encs = tok.encode_batch(texts, add_special_tokens=False)

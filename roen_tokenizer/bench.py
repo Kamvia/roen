@@ -15,7 +15,10 @@ import json
 import re
 from pathlib import Path
 
-from tokenizers import Tokenizer
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from loader import load  # noqa: E402
 
 WORD = re.compile(r"\w+", re.UNICODE)
 DOMAINS = ["wiki", "books", "legal"]
@@ -44,11 +47,11 @@ def pair(value: str) -> tuple[str, str]:
     return name, path
 
 
-def count(tok: Tokenizer, texts: list[str]) -> int:
+def count(tok, texts: list[str]) -> int:
     return sum(len(e.ids) for e in tok.encode_batch(texts, add_special_tokens=False))
 
 
-def lossless_failures(tok: Tokenizer, texts: list[str]) -> int:
+def lossless_failures(tok, texts: list[str]) -> int:
     encs = tok.encode_batch(texts, add_special_tokens=False)
     return sum(tok.decode(e.ids, skip_special_tokens=False) != t for t, e in zip(texts, encs))
 
@@ -59,7 +62,7 @@ def main() -> None:
     ap.add_argument("--en", type=Path, required=True, help="English held-out JSONL")
     ap.add_argument("--extra", type=pair, action="append", default=[], help="name=held-out.jsonl, chars/token reported")
     ap.add_argument("--json", type=Path, default=None)
-    ap.add_argument("tokenizers", type=pair, nargs="+", help="name=path/tokenizer.json")
+    ap.add_argument("tokenizers", type=pair, nargs="+", help="name=path/tokenizer.json or name=path/spm.model")
     args = ap.parse_args()
 
     ro = {d: read_jsonl(args.rai / "eval" / "tokenizer" / f"{d}.jsonl", 1 << 62) for d in DOMAINS}
@@ -73,7 +76,7 @@ def main() -> None:
 
     rows = []
     for name, path in args.tokenizers:
-        tok = Tokenizer.from_file(path)
+        tok = load(path)
         per = {d: count(tok, ro[d]) for d in DOMAINS}
         rows.append({
             "name": name, "vocab": tok.get_vocab_size(),

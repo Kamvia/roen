@@ -98,6 +98,34 @@ rai rows come from rai's published gate report, where English, code and maths we
 - Neurograf, trained on Romanian only, is the strongest at its size on Romanian prose (wiki 3.90). Its legal score drops because it has no whitespace-run tokens and the legal annexes are space-aligned tables.
 - The code held-out set comes from the same source as the code training data (disjoint documents), so code numbers are probably slightly optimistic compared with code in general.
 
+## BPE vs Unigram on Romanian
+
+Unigram (the SentencePiece algorithm) is often recommended for morphologically rich languages. To test that, the same data was tokenized by BPE and Unigram at two sizes, with identical normalizer, pre-tokenizer and 150M-character sample, plus a SentencePiece Unigram trained with the `sentencepiece` library (Llama-style settings: full character coverage, byte fallback, one digit per piece). These comparison models are in [`models/compare/`](models/compare).
+
+**Morphology** ([`reports/morph_ro.txt`](reports/morph_ro.txt)): 2,484 inflected word types from the rai curated set whose stem also occurs on its own (`articol|ul`, `drum|urilor`, `condiții|le`; 76,572 occurrences). *Aligned* is the share of split words whose every cut falls on a morpheme boundary; *bad cuts* is the share of all test words cut inside a morpheme.
+
+| Tokenizer | Vocab | Kept whole | Aligned (of split) | Bad cuts | ro tok/word |
+|---|---:|---:|---:|---:|---:|
+| Unigram 96k (ro-en-code-math) | 96k | 52.5% | **94.0%** | **2.9%** | 1.885 |
+| SentencePiece Unigram 32k (ro) | 32k | 76.6% | 84.5% | 3.6% | 2.175 |
+| `roen-code-math-128k` (BPE) | 128k | **94.8%** | 17.4% | 4.3% | **1.584** |
+| Neurograf (BPE) | 80k | 95.0% | 9.1% | 4.6% | 1.952 |
+| Unigram 32k (ro) | 32k | 50.3% | 87.9% | 6.0% | 2.003 |
+| BPE 96k (same 150M sample) | 96k | 91.5% | 19.4% | 6.9% | 1.626 |
+| BPE 32k (ro) | 32k | 77.8% | 13.8% | 19.1% | 1.787 |
+| Salamandra | 256k | 49.3% | 35.1% | 32.9% | 1.856 |
+| GPT-OSS | 200k | 5.0% | 41.0% | 56.0% | 2.063 |
+| Llama 3 | 128k | 0.1% | 28.7% | 71.2% | 2.337 |
+
+The last column is tokens per word on the full rai curated set ([`reports/bench_ro_algorithms.txt`](reports/bench_ro_algorithms.txt)).
+
+- **Unigram cuts in the right places:** 84–94% of its splits fall on morpheme boundaries, against 14–21% for BPE. At 32k it makes far fewer bad cuts than BPE (3.6% vs 19.1%).
+- **BPE cuts less often:** at 96k–128k it keeps 92–95% of inflected words whole, so its bad-cut rate (4–7%) is close to Unigram's even though its cuts are usually not morphological.
+- **Unigram costs 12–16% more tokens** on Romanian on the same data (2.003 vs 1.787 tokens/word at 32k, 1.885 vs 1.626 at 96k). The SentencePiece 32k costs 22% more than BPE 32k: it has no whitespace-run tokens (legal tables at 2.76 chars/token) and no cedilla mapping at encode time.
+- The morphology test is a heuristic: it covers noun endings only (`-ul`, `-le`, `-uri`, `-lor`, `-ului`, `-ilor`, `-elor`, `-urilor`) and validates stems by their presence as standalone words.
+
+**Conclusion:** Unigram gives more linguistic segmentation; BPE gives 12–16% fewer tokens, which means proportionally less training and inference compute. roen keeps BPE; a Unigram variant can be trained with `--model unigram` where segmentation quality matters more than compression.
+
 ## English benchmark
 
 Seven held-out sets, 5–10M characters each, none used in training: FineWeb (web), FineWeb-Edu, English Wikipedia, PG-19 books, UltraChat prompts, Python (codeparrot-clean) and maths (FineMath). Characters per token, higher is better; geomean is the geometric mean across sets. Bold marks the best value in each group: multi-word tokenizers (first two rows) and single-word tokenizers (the rest).
@@ -204,6 +232,14 @@ python -I roen_tokenizer/superbpe.py --stage1 models/stage1-180k --mix mixes/en.
 
 Stage 2 keeps numbers, newlines and whitespace runs out of multi-word tokens, so they tokenize exactly as in stage 1, and caps each new token at `--max-words` stage-1 tokens. It needs about 5 GB of memory per 30M stage-1 tokens of phrases (about 150M characters).
 
+Unigram instead of BPE, on the same pipeline, or with the `sentencepiece` library:
+
+```bash
+python -I roen_tokenizer/train.py --mix mixes/ro.toml --model unigram --vocab-size 32000 --out models/my-unigram-32k
+python -I roen_tokenizer/train_spm.py --mix mixes/ro.toml --vocab-size 32000 --out models/my-spm-32k
+python -I roen_tokenizer/morph_ro.py --rai /path/to/rai mine=models/my-unigram-32k/tokenizer.json spm=models/my-spm-32k/spm.model
+```
+
 `--pattern` selects number splitting (`o200k`: one digit per token; `o200k-d3`: groups of up to three). `--normalizer` is `ro` (NFC + cedilla mapping), `nfc` or `none`.
 
 Run from the repository root so relative data paths in mix files resolve. `check_models.py` verifies, for every model, the special-token IDs, exact round-trip (Romanian, English, code, tables, emoji, CJK), cedilla mapping, one-digit splitting and whitespace-run cost.
@@ -237,6 +273,9 @@ roen_tokenizer/
   superbpe.py        stage 2 of a multi-word (SuperBPE-style) tokenizer
   bench.py           Romanian benchmark (rai held-out set)
   bench_sets.py      benchmark on any held-out JSONL sets
+  morph_ro.py        Romanian morphological alignment test
+  train_spm.py       SentencePiece training from a mix file
+  loader.py          loads tokenizer.json or SentencePiece .model files
 data_prep/
   hf_stream.py       streaming Hugging Face reader with retries
   fetch_ro.py        FineWeb-2 Romanian
@@ -245,7 +284,7 @@ data_prep/
   prep_ro.py         normalization and held-out overlap removal
   fetch_baselines.py comparison tokenizers
 mixes/               training-mix files
-models/              trained tokenizers
+models/              trained tokenizers (models/compare: BPE vs Unigram comparison models)
 reports/             benchmark results
 tests/               model checks
 ```
