@@ -3,7 +3,7 @@
 trained stage-1 tokenizer (see Liu et al. 2025, "SuperBPE: Space Travel for Language Models").
 
     python -I roen_tokenizer/superbpe.py --stage1 models/stage1-180k --mix mixes/en.toml \
-        --chars 150000000 --extra 20000 --max-words 4 --out models/en-sb-200k
+        --chars 150000000 --extra 20000 --max-words 6 --out models/en-sb-200k
 
 How it works
 1. Text is cut into stage-2 pieces: phrases (words joined by single spaces, punctuation
@@ -90,7 +90,7 @@ def main() -> None:
     ap.add_argument("--mix", type=Path, required=True)
     ap.add_argument("--chars", type=int, default=150_000_000, help="characters of the mix used for stage 2")
     ap.add_argument("--extra", type=int, default=20_000, help="cross-word merges to add")
-    ap.add_argument("--max-words", type=int, default=4, help="max stage-1 tokens in one new token")
+    ap.add_argument("--max-words", type=int, default=6, help="max stage-1 tokens in one new token")
     ap.add_argument("--min-frequency", type=int, default=2)
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
@@ -103,12 +103,22 @@ def main() -> None:
     if stage1.get_vocab_size() + BASE > 0x10FFFF:
         sys.exit("error: stage-1 vocabulary too large to map to characters")
 
-    # Stage-2 corpus: phrases from the mix, mapped to one character per stage-1 token.
+    # Stage-2 corpus: phrases from the mix, mapped to one character per stage-1 token, written
+    # to disk and streamed back, so the Python side holds no copy during training.
     mix = load_mix(args.mix, args.chars)
     stats: dict = {}
-    corpus = list(phrase_strings(stage1, interleave(mix), stats))
+    args.out.mkdir(parents=True, exist_ok=True)
+    corpus_path = args.out / "stage2_corpus.txt"
+    with corpus_path.open("w", encoding="utf-8") as f:
+        for phrase in phrase_strings(stage1, interleave(mix), stats):
+            f.write(phrase + "\n")
     print(f"stage-2 corpus: {stats['phrases']} phrases, {stats['phrase_tokens']} stage-1 tokens, "
           f"alphabet {stats['alphabet']}", flush=True)
+
+    def corpus() -> Iterator[str]:
+        with corpus_path.open(encoding="utf-8") as f:
+            for line in f:
+                yield line.rstrip("\n")
 
     # BPE over mapped strings. With no pre-tokenizer each phrase is one word.
     s2 = Tokenizer(models.BPE())
@@ -119,8 +129,8 @@ def main() -> None:
         limit_alphabet=stats["alphabet"],
         show_progress=False,
     )
-    s2.train_from_iterator(corpus, trainer=trainer, length=len(corpus))
-    del corpus
+    s2.train_from_iterator(corpus(), trainer=trainer, length=stats["phrases"])
+    corpus_path.unlink()
     s2_merges = json.loads(s2.to_str())["model"]["merges"]
     s2_merges = [m.split(" ", 1) if isinstance(m, str) else m for m in s2_merges]
 
@@ -144,7 +154,6 @@ def main() -> None:
     s1["model"]["merges"] = merges
     s1["pre_tokenizer"] = json.loads(stage2_pre_tokenizer().__getstate__())
 
-    args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "tokenizer.json").write_text(json.dumps(s1, ensure_ascii=False), encoding="utf-8")
     final = Tokenizer.from_file(str(args.out / "tokenizer.json"))
     write_hf_config(args.out)

@@ -5,45 +5,63 @@
   "min_frequency": 2,
   "special_tokens": 128,
   "layout_docs": 20000,
-  "layout_chars": 12308987,
-  "mix_sha256": "fc8145129f2ad3364d3472fab91ca0dfb6d2a3511d462cc478a553ea267f02a8",
+  "layout_chars": 12080466,
+  "mix_sha256": "3f1f99fe6f28905804c6d0c125fce3d90c185055dbf276cf699dabf51e3f58e5",
   "max_chars": 600000000,
   "on_exhausted": "stop",
   "sources": [
     {
       "name": "en-web",
       "path": "data/web_train.jsonl",
-      "target_share": 0.5,
-      "actual_share": 0.5,
-      "chars": 299999585,
-      "docs": 97338,
+      "target_share": 0.4,
+      "actual_share": 0.3994,
+      "chars": 239661888,
+      "docs": 78000,
       "exhausted": false
     },
     {
       "name": "en-edu",
       "path": "data/en_train.jsonl",
-      "target_share": 0.25,
-      "actual_share": 0.25,
-      "chars": 150005269,
-      "docs": 30714,
+      "target_share": 0.2,
+      "actual_share": 0.1994,
+      "chars": 119650969,
+      "docs": 24497,
+      "exhausted": false
+    },
+    {
+      "name": "en-wiki",
+      "path": "data/wiki_en_train.jsonl",
+      "target_share": 0.12,
+      "actual_share": 0.1194,
+      "chars": 71655228,
+      "docs": 25909,
+      "exhausted": false
+    },
+    {
+      "name": "en-books",
+      "path": "data/books_en_train.jsonl",
+      "target_share": 0.08,
+      "actual_share": 0.0828,
+      "chars": 49672379,
+      "docs": 116,
       "exhausted": false
     },
     {
       "name": "code",
       "path": "data/code_train_en.jsonl",
-      "target_share": 0.15,
-      "actual_share": 0.15,
-      "chars": 90003502,
-      "docs": 9257,
+      "target_share": 0.12,
+      "actual_share": 0.1195,
+      "chars": 71698875,
+      "docs": 7538,
       "exhausted": false
     },
     {
       "name": "math",
       "path": "data/math_train_en.jsonl",
-      "target_share": 0.1,
-      "actual_share": 0.1,
-      "chars": 59999233,
-      "docs": 11863,
+      "target_share": 0.08,
+      "actual_share": 0.0794,
+      "chars": 47668143,
+      "docs": 9530,
       "exhausted": false
     }
   ]
