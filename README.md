@@ -40,8 +40,8 @@ Clitic entity experiment (ro 70% / en 30%, an 80M-character slice of the `roen-*
 |---|---|---|
 | `roen-bpe80m-{64k,96k,128k}` | Byte-level BPE (control) | `roen_tokenizer/train.py` |
 | `roen-ent-{64k,128k}` | BPE with clitic units | `roen_tokenizer/train.py --entities` |
-| `roen-sb80m-128k` | Multi-word BPE (SuperBPE): 112k stage 1 + 16k cross-word merges (control) | `roen_tokenizer/superbpe.py` |
-| `roen-ent-sb-128k` | Multi-word BPE over clitic units | `roen_tokenizer/superbpe.py` on a `--entities` stage 1 |
+| `roen-sb80m-128k` | Multi-word BPE (SuperBPE): 96k stage 1 + 32k cross-word merges (control) | `roen_tokenizer/superbpe.py` |
+| `roen-ent-sb-128k` | Multi-word BPE over clitic units: 96k stage 1 + 32k cross-word merges | `roen_tokenizer/superbpe.py` on a `--entities` stage 1 |
 
 Clitic units: every Romanian clitic cluster (`s-a`, `l-am`, `într-o`, `ți-le`) and elision (`de-aia`, `pe-acolo`; `n-` + `are`) is replaced before tokenization by one invariant unit, so `S-a`, `s-a`, `si-a`, `S–a` and `S'a` share it; marker units carry capitals, missing diacritics, the joining mark and unusual spacing, and text round-trips exactly. Clitics after a word (`spune-mi`) get no unit: the pre-tokenizer already keeps each one as its own token. The 626 units come from the grammar in `roen_tokenizer/clitics.py` (`grammar_units()`), not from frequency: 285 never occur in the 80M slice. Each unit is one Private Use Area-A code point, an ordinary vocabulary token that the pre-tokenizer keeps alone, so the multi-word stage can merge it with its neighbours (`⟦s-a⟧ dus`, `⟦într-o⟧ zi`, `⟦^⟧⟦l-am⟧`). Use these models through the wrapper, not the bare `tokenizer.json`:
 
@@ -59,10 +59,10 @@ On rai's curated held-out set (3,126 documents), tokens against the same-size co
 |---|---:|---:|
 | `roen-ent-64k` | 1.695 | -0.36% |
 | `roen-ent-128k` | 1.594 | -0.42% |
-| `roen-sb80m-128k` | 1.428 | -10.81% |
-| `roen-ent-sb-128k` | 1.427 | -10.82% |
+| `roen-sb80m-128k` | 1.413 | -11.74% |
+| `roen-ent-sb-128k` | 1.413 | -11.75% |
 
-Whether models learn better from the units is what the proxy ablation in rai-lab tests.
+Transition point (stage-1 vocabulary of the 128k multi-word models), clitic units + multi-word: 112k+16k -10.82%, 96k+32k -11.75%, 80k+48k -11.76%; 96k+32k is used. Whether models learn better from the units is what the proxy ablation in rai-lab tests.
 
 Each model folder contains `tokenizer.json`, `tokenizer_config.json`, `special_tokens_map.json`, the `mix.toml` it was trained on, and a `manifest.json` with the actual per-source shares.
 
