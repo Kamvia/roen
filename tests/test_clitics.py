@@ -38,9 +38,9 @@ class TestDetection(unittest.TestCase):
     def test_proclitic_clusters(self) -> None:
         self.assertEqual(self.canon("Ieri s-a dus și l-am văzut într-o zi."), ["s-a", "l-am", "într-o"])
 
-    def test_enclitic_tail_keeps_host(self) -> None:
-        self.assertEqual(self.canon("spune-mi"), ["-mi"])
-        self.assertEqual(self.canon("dându-i-le"), ["-i-le"])
+    def test_enclitics_get_no_unit(self) -> None:
+        for text in ("spune-mi", "dându-i-le", "dați-mi-le", "văzutu-l-am", "fost-a", "duce-m-aș", "casa-i"):
+            self.assertEqual(self.canon(text), [], text)
 
     def test_not_clitics(self) -> None:
         for text in ("a II-a", "nord-est", "Ana-Maria", "Cluj-Napoca", "e-mail", "text-align", "ex-articolul",
@@ -48,8 +48,8 @@ class TestDetection(unittest.TestCase):
             self.assertEqual(self.canon(text), [], text)
 
     def test_rare_clusters_are_units(self) -> None:
-        for text, want in (("ți-le", "ți-le"), ("dându-i-le", "-i-le"), ("dați-mi-le", "-mi-le"),
-                           ("văzutu-l-am", "-l-am"), ("fost-a", "-a"), ("duce-m-aș", "-m-aș"), ("să-mi-l", "să-mi-l")):
+        for text, want in (("ți-le", "ți-le"), ("să-mi-l", "să-mi-l"), ("dintr-altul", "dintr-altul"),
+                           ("de-a-și", "de-a-și"), ("vi-s", "vi-s")):
             self.assertEqual(self.canon(text), [want], text)
 
     def test_elision_prefixes(self) -> None:
@@ -65,13 +65,13 @@ class TestDetection(unittest.TestCase):
         for text in ("s\u2013a", "s\u2011a", "s\u2010a", "s'a", "s\u2019a"):
             ms = find_clusters(normalize(text), INV.__contains__)
             self.assertEqual([m.canonical for m in ms], ["s-a"], text)
-        self.assertEqual(self.canon("dă\u2013mi"), ["-mi"])
-        self.assertEqual(self.canon("dă'mi"), [])  # apostrophe: whole proclitic clusters only
+        self.assertEqual(self.canon("dă\u2013mi"), [])
+        self.assertEqual(self.canon("de'aia"), [])  # apostrophe: whole proclitic clusters only
 
     def test_case_and_diacritics(self) -> None:
-        ms = find_clusters(normalize("S-a SPUNE-MI si-a"))
+        ms = find_clusters(normalize("S-a L-AM si-a"))
         self.assertEqual([(m.canonical, m.case, m.nodiac) for m in ms],
-                         [("s-a", MARK_CAP, ""), ("-mi", MARK_UPPER, ""), ("și-a", "", MARK_NODIAC)])
+                         [("s-a", MARK_CAP, ""), ("l-am", MARK_UPPER, ""), ("și-a", "", MARK_NODIAC)])
 
     def test_mixed_case_is_left_alone(self) -> None:
         self.assertEqual(self.canon("s-A"), [])

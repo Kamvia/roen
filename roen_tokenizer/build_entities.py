@@ -31,12 +31,10 @@ def main() -> None:
     inv = Inventory.build(interleave(load_mix(args.mix, args.max_chars)), args.min_count, grammar=not args.no_grammar)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     inv.save(args.out)
-    enclitic = sum(1 for e in inv.entities if e.startswith("-"))
     prefix = sum(1 for e in inv.entities if e.endswith("-"))
     unseen = sum(1 for e in inv.entities if inv.counts.get(e, 0) == 0)
     extra = sum(1 for e in inv.entities if e not in GRAMMAR)
-    print(f"entities {len(inv.entities)} (proclitic {len(inv.entities) - enclitic - prefix}, enclitic {enclitic},"
-          f" prefix {prefix}); not in the sample {unseen}; observed beyond the grammar {extra};"
+    print(f"entities {len(inv.entities)} (proclitic {len(inv.entities) - prefix}, prefix {prefix}); not in the sample {unseen}; observed beyond the grammar {extra};"
           f" occurrences {sum(inv.counts.values())}")
 
 

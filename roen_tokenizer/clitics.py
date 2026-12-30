@@ -1,17 +1,19 @@
 # File: roen_tokenizer/clitics.py
 """Romanian clitic entities: detect clitic clusters and replace each with one invariant unit.
 
-Three kinds of unit, all from closed classes:
+Two kinds of unit, both from closed classes:
 - proclitic cluster: every joined part is a function word (s-a, l-am, într-o, n-am, mi-l, să-și,
   de-a); the whole cluster becomes one unit;
-- enclitic tail: an open-class host followed by clitics (spune-mi, dându-i-le, văzutu-l-am,
-  duce-m-aș); the host stays an ordinary word and the tail (-mi, -i-le, -l-am) becomes one unit;
 - elision prefix: a function word joined to an open-class word whose first sound is dropped or
   merged (de-aia, pe-acolo, n-are, la-nceput, într-însul); the prefix (de-, n-) becomes one unit
   and the word stays ordinary text.
 
+Clitics after an open-class word (spune-mi, dându-i-le, văzutu-l-am) get no unit: the roen
+pre-tokenizer already keeps each one as its own token (-mi, -i, -le, -l, -am), identical in every
+context, so a unit would only rename it.
+
 Which units exist is decided by Romanian grammar, not by frequency: grammar_units() generates
-every well-formed cluster, tail and prefix of the closed class, so a cluster that is rare in the
+every well-formed cluster and prefix of the closed class, so a cluster that is rare in the
 training text is still one unit. Clusters seen in the training text but not generated are added
 on top (Inventory.build).
 
@@ -20,7 +22,7 @@ marker units placed before it, so encoding is lossless:
 - capitalisation: first letter upper (S-a) or all upper (S-A);
 - diacritics missing (si-a for și-a, sa-l for să-l);
 - the joining mark, when it is not the ASCII hyphen: U+2010 hyphen, U+2011 non-breaking hyphen,
-  U+2013 en dash, and for proclitic clusters the apostrophe of the old spelling (s'a, într'o);
+  U+2013 en dash, and for whole clusters the apostrophe of the old spelling (s'a, într'o);
 - spacing before a proclitic unit, when it differs from the default rule (a space, unless the
   unit starts the text or follows whitespace or an opening bracket or quote).
 
@@ -63,9 +65,6 @@ AUX = ("am", "ai", "a", "ați", "au", "aș", "ar")             # perfect and con
 WH = ("ce", "cine", "care", "unde", "cum", "cât", "când", "dacă", "de")
 ART = ("un", "o", "una", "unul", "unei", "unui", "unor")
 PREP_TR = ("într", "dintr", "printr")
-ENC1 = ("mi", "ți", "i", "ne", "vă", "le", "și", "se", "l", "o", "mă", "te", "s", "ni", "vi", "li")
-ENC_DAT = ("mi", "ți", "i", "ne", "vă", "le", "și", "ni", "vi", "li")
-PRON_AUX = ("m", "te", "l", "i", "ne", "v", "le", "s", "mi", "ți", "și")
 # function words that elide into the following open-class word (de-aia, pe-acolo, n-are, la-nceput)
 # The joined word must start with a sound the prefix elides into: a vowel after a one-letter prefix,
 # a / ă / â / î / n after a longer one. So n-gram, p-value, D-Day and de-escalate stay ordinary words.
@@ -79,7 +78,7 @@ PREFIX_NOT_BEFORE = {"d": {"l", "na", "ra", "lui", "nei", "nii", "lor", "nul", "
 
 
 def grammar_units() -> set[str]:
-    """Every well-formed proclitic cluster, enclitic tail and elision prefix of the closed class."""
+    """Every well-formed proclitic cluster and elision prefix of the closed class."""
     pro: set[str] = set()
     pro |= {f"{p}-{a}" for p, a in product(ACC + DAT, AUX)}                      # m-a, l-au, și-a, v-ați
     pro |= {f"{d}-{a}" for d, a in product(DAT2, ACC2)}                          # mi-l, ți-o, i-le
@@ -103,28 +102,19 @@ def grammar_units() -> set[str]:
     pro |= {f"{w}-{a}" for w, a in product(("c", "e", "că"), ("un", "o"))}       # c-un, e-o
     pro |= {f"{p}-{a}" for p, a in product(PREP_TR, ("a", "al", "ai", "ale", "alt", "alta", "alte", "altul"))}
     pro |= {f"pe-{a}" for a in ("ai", "alt", "alte")}                            # pe-ai tăi
-    enc: set[str] = set()
-    enc |= {f"-{p}" for p in ENC1}                                               # -mi, -l, -te
-    enc |= {f"-{d}-{a}" for d, a in product(ENC_DAT, ACC2)}                      # -mi-l, -i-le, -și-o
-    enc |= {f"-{p}-{a}" for p, a in product(PRON_AUX, AUX)}                      # -l-am, -s-a, -m-aș
-    enc |= {f"-{a}" for a in AUX}                                                # fost-a, dusu-am
-    enc |= {f"-{d}-se" for d in ("mi", "ți", "i", "ni", "vi", "li")}             # dându-i-se (passive)
     pre = {f"{p}-" for p in PREFIX}
-    return pro | enc | pre
+    return pro | pre
 
 
 PRO_PARTS: frozenset[str] = frozenset(
     {p for u in grammar_units() if not u.startswith("-") and not u.endswith("-") for p in u.split("-")}
     | {"îmi", "îți", "îl", "îi", "își", "mă", "se", "vă", "la", "prin", "din", "alt", "alte", "e"}
 )
-ENC_PARTS: frozenset[str] = frozenset(ENC1 + ENC_DAT + PRON_AUX + AUX + ("se",))
-AUX_SET: frozenset[str] = frozenset(AUX)
 PREFIX_SET: frozenset[str] = frozenset(PREFIX)
-ALL_PARTS = PRO_PARTS | ENC_PARTS | PREFIX_SET
+ALL_PARTS = PRO_PARTS | PREFIX_SET
 # A diacritic-less spelling is restored only when it is not itself a valid part (ca stays ca).
 RESTORE: dict[str, str] = {p.translate(STRIP): p for p in ALL_PARTS
                            if p.translate(STRIP) != p and p.translate(STRIP) not in ALL_PARTS - {"ca"}}
-ROMAN = re.compile(r"^[IVXLCDM]+$")
 _SEP_CLASS = "".join(re.escape(s) for s in SEPARATORS)
 JOINED = re.compile(rf"(?<![\w{_SEP_CLASS}])[^\W\d_]+(?:[{_SEP_CLASS}][^\W\d_]+)+(?![\w{_SEP_CLASS}])")
 SPLIT = re.compile(rf"[{_SEP_CLASS}]")
@@ -190,10 +180,10 @@ def _apply_case(text: str, case: str) -> str:
 class Match:
     start: int          # offset of the unit's surface in the text
     end: int
-    canonical: str      # "s-a" (proclitic), "-mi-l" (enclitic tail) or "de-" (elision prefix)
+    canonical: str      # "s-a" (proclitic cluster) or "de-" (elision prefix)
     case: str
     nodiac: str
-    proclitic: bool     # True for proclitic clusters and elision prefixes (spacing rule applies)
+    proclitic: bool     # always True: the spacing rule applies to every unit
     sep: str = HYPHEN   # joining mark as written
 
 
@@ -213,7 +203,7 @@ def find_clusters(text: str, known: Callable[[str], bool] | None = None) -> list
 
     known: which canonical units may be used (an inventory); None accepts every well-formed
     candidate (used to count clusters when building an inventory). Per joined word the first
-    that applies wins: whole proclitic cluster, then elision prefix, then enclitic tail.
+    that applies wins: whole proclitic cluster, then elision prefix.
     """
     ok = known or _always
     found: list[Match] = []
@@ -267,32 +257,6 @@ def find_clusters(text: str, known: Callable[[str], bool] | None = None) -> list
                 break
         if hit is not None:
             found.append(hit)
-            continue
-        # 3. enclitic tail: longest trailing run of clitic parts, host keeps at least one part
-        k = len(parts)
-        while k > 1 and _canonical_parts([parts[k - 1]], ENC_PARTS) is not None:
-            k -= 1
-        if k == len(parts):
-            continue
-        host = parts[k - 1]
-        if ROMAN.match(host) or len(host) < 2:
-            continue
-        for j in range(k, len(parts)):  # shorten the tail until it is known
-            tail_parts = _canonical_parts(parts[j:], ENC_PARTS)
-            if tail_parts is None:
-                continue
-            if all(p in AUX_SET for p in tail_parts):  # bare auxiliary: only after a participle (dusu-am, fost-a)
-                hl = parts[j - 1].lower()
-                if not (hl.endswith("u") or hl == "fost") or ROMAN.match(parts[j - 1]):
-                    continue
-            tail_surface = "-" + "-".join(parts[j:])
-            canonical = "-" + "-".join(tail_parts)
-            mk = _markers_for(tail_surface, canonical)
-            if mk is None or not ok(canonical):
-                continue
-            start = m.start() + len(sep.join(parts[:j]))
-            found.append(Match(start, m.end(), canonical, *mk, False, sep))
-            break
     return found
 
 
