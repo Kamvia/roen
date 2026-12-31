@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from clitics import GRAMMAR, Inventory, case_lexicon  # noqa: E402
+from clitics import GRAMMAR, Inventory  # noqa: E402
 from mix import interleave, load_mix  # noqa: E402
 
 
@@ -24,10 +24,6 @@ def main() -> None:
     ap.add_argument("--no-grammar", action="store_true", help="observed units only (the v1 behaviour)")
     ap.add_argument("--codepoints", action="store_true",
                     help="units as Private Use Area-A code points (ordinary tokens a SuperBPE stage can merge)")
-    ap.add_argument("--case-oracle", type=Path, default=None,
-                    help="same-data control tokenizer directory: add word-case markers (Ajută -> marker + ajută) "
-                         "for words whose capital or all-caps form it splits into more tokens")
-    ap.add_argument("--case-min", type=int, default=20, help="minimum lower-case occurrences for a word-case word")
     ap.add_argument("--markers", action="store_true",
                     help="one token per unit plus case/diacritic markers, instead of one token per written form")
     ap.add_argument("--out", type=Path, required=True)
@@ -38,13 +34,6 @@ def main() -> None:
         sys.exit(f"error: mix file not found: {args.mix}")
     inv = Inventory.build(interleave(load_mix(args.mix, args.max_chars)), args.min_count, grammar=not args.no_grammar,
                           variants=not args.markers, codepoints=args.codepoints)
-    if args.case_oracle is not None:
-        from tokenizers import Tokenizer
-
-        oracle = Tokenizer.from_file(str(args.case_oracle / "tokenizer.json"))
-        sets = case_lexicon(interleave(load_mix(args.mix, args.max_chars)), oracle, args.case_min)
-        inv = Inventory(inv.units, inv.counts, inv.variants, inv.codepoints, **{k: frozenset(v) for k, v in sets.items()})
-        print("word-case markers: " + ", ".join(f"{k} {len(v)}" for k, v in sets.items()))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     inv.save(args.out)
     prefix = sum(1 for e in inv.units if e.endswith("-"))

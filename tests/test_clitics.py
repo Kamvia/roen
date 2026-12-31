@@ -104,27 +104,6 @@ class TestRoundTrip(unittest.TestCase):
         with self.assertRaises(UnsafeInputError):
             preprocess("x\U000F0001", CPS)
 
-    def test_word_case_markers(self) -> None:
-        inv = Inventory(sorted(GRAMMAR), codepoints=True, case_cap=frozenset({"ajută", "atunci", "the"}),
-                        case_upper=frozenset({"atunci"}), case_cap0=frozenset({"ajută", "the"}))
-        for text in ("Ajută-ne! Atunci ATUNCI atunci.", "The end. România, Ajută", "(Ajută)", "x Ajutăm Ajută",
-                     "S-a dus. Atunci s-a întors.", "Cluj-Ajută", "ATUNCI S-A DUS", "Ajută\nAjută", "(Ajută) x", "Ajută  Ajută"):
-            self.assertEqual(postprocess(preprocess(text, inv), inv), normalize(text), repr(text))
-        out = postprocess(preprocess("Bine. Ajută", inv).replace(inv.encode_unit("w^"), "[W]"), inv)
-        self.assertEqual(out, "Bine.[W] ajută")  # marker before the space, the word as mid-sentence
-        out = postprocess(preprocess("Ajută", inv).replace(inv.encode_unit("w^_"), "[W0]"), inv)
-        self.assertEqual(out, "[W0] ajută")  # no space before: the marker adds the mid-sentence space
-        self.assertNotIn(inv.encode_unit("w^"), preprocess("România Ajutăm", inv))
-        self.assertNotIn(inv.encode_unit("w^"), preprocess("Atunci", inv))  # no-space context: not in case_cap0
-        self.assertIn(inv.encode_unit("w^_"), preprocess("Ajută", inv))
-
-    def test_case_lexicon(self) -> None:
-        from clitics import case_lexicon
-        texts = ["ajută " * 30 + "Ajută. România România România românia"]
-        sets = case_lexicon(texts, None, min_lower=20)
-        self.assertEqual(sets["case_cap"], {"ajută"})
-        self.assertEqual(sets["case_upper"], set())
-
     def test_variants_are_one_token(self) -> None:
         for text, want in (("Ieri s-a dus", "s-a"), ("S-a dus", "S-a"), ("S-A DUS", "S-A"), ("si-a luat", "si-a"),
                            ("Si-a luat", "Si-a"), ("De-aia", "De-aia"), ("N-are", "N-")):

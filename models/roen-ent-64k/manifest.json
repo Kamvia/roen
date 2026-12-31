@@ -5,7 +5,7 @@
   "normalizer": "ro",
   "min_frequency": 2,
   "special_tokens": 128,
-  "entity_units": 640,
+  "entity_units": 636,
   "entity_form": "codepoints",
   "entity_forced_merges": 0,
   "entity_skipped_docs": 0,
